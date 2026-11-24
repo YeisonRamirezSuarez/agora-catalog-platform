@@ -1,4 +1,4 @@
-import {expect, Page} from '@playwright/test';
+import {expect, Locator, Page} from '@playwright/test';
 import path from 'node:path';
 
 /** Negocio de la semilla (db/seed/R__semilla_local.sql) y su administrador de prueba. */
@@ -30,7 +30,17 @@ export async function sinDesbordeHorizontal(page: Page): Promise<void> {
   expect(ancho, 'ancho de la página').toBeLessThanOrEqual(vista);
 }
 
-/** Abre el menú del panel (en celular es una fila arriba; en computador, el lateral). */
+/** Va a una opción del menú: en computador está en la banda; en celular, todas están en «Más» (o «Abrir menú»). */
 export async function irEnElPanel(page: Page, opcion: string): Promise<void> {
-  await page.getByRole('navigation', {name: 'Menú'}).filter({visible: true}).getByRole('link', {name: opcion, exact: true}).click();
+  await (await menuDelPanel(page)).getByRole('link', {name: opcion, exact: true}).click();
+}
+
+/** El menú con todos los enlaces, abriéndolo si es el de celular. */
+export async function menuDelPanel(page: Page): Promise<Locator> {
+  const mas = page.getByRole('button', {name: /^(Más|Abrir menú)$/}).filter({visible: true});
+  const banda = page.getByRole('navigation', {name: 'Menú', exact: true}).filter({visible: true});
+  await expect(mas.or(banda).first()).toBeVisible();
+  if (!await mas.count()) return banda;
+  await mas.click();
+  return page.getByRole('navigation', {name: 'Menú completo'});
 }

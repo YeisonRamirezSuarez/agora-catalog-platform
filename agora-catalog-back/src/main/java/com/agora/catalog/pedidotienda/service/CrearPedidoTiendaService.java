@@ -88,7 +88,7 @@ public class CrearPedidoTiendaService {
         for (Venta v : ventas) {
             Linea l = v.linea();
             pedidos.insertItem(empresaId, pedidoId, l.producto().id(), l.producto().nombre(), l.presentacion(),
-                    l.producto().unidadVenta(), l.cantidad(), l.precio(), v.precio(), v.subtotal());
+                    l.etiqueta(), l.producto().unidadVenta(), l.cantidad(), l.precio(), v.precio(), v.subtotal());
             stock.setCantidad(empresaId, r.carroId(), l.producto().id(), l.presentacion(), v.saldo());
             stock.movimiento(empresaId, r.carroId(), usuarioId, l.producto().id(), l.producto().nombre(), l.presentacion(),
                     StockCarroService.VENTA, l.cantidad().negate(), v.saldo(), tienda, pedidoId);

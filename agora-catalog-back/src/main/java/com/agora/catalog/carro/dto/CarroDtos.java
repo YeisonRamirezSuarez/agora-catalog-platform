@@ -100,11 +100,15 @@ public final class CarroDtos {
             String codigo,
             String nombre,
             String presentacion,
+            /* Cómo se llama lo que se vende: la principal va con `presentacion` en null pero también tiene nombre. */
+            String etiqueta,
             String unidadVenta,
             BigDecimal cantidad,
             /* Precio de catálogo de esa presentación. */
             long precio,
-            String imagenThumbUrl
+            String imagenThumbUrl,
+            long categoriaId,
+            String categoria
     ) {
     }
 

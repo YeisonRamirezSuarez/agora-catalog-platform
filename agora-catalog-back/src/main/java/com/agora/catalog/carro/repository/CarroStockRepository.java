@@ -47,16 +47,16 @@ public class CarroStockRepository {
 
     public List<StockItem> stock(long empresaId, long carroId) {
         return jdbc.query("""
-                SELECT s.producto_id, p.codigo, p.nombre, s.presentacion, p.unidad_venta, s.cantidad, p.imagen_thumb_url,
-                       %s AS precio
+                SELECT s.producto_id, p.codigo, p.nombre, s.presentacion, COALESCE(s.presentacion, p.presentacion) AS etiqueta,
+                       p.unidad_venta, s.cantidad, p.imagen_thumb_url, c.id AS categoria_id, c.nombre AS categoria, %s AS precio
                   FROM main.carro_stock s JOIN main.producto p ON p.id = s.producto_id
                   JOIN main.categoria c ON c.id = p.categoria_id
                  WHERE s.empresa_id = ? AND s.carro_id = ?
                  ORDER BY c.orden, p.orden, lower(p.nombre), s.presentacion NULLS FIRST
                 """.formatted(CarroRepository.PRECIO_STOCK), (rs, i) -> new StockItem(
                 rs.getLong("producto_id"), rs.getString("codigo"), rs.getString("nombre"), rs.getString("presentacion"),
-                rs.getString("unidad_venta"), Cantidades.limpia(rs.getBigDecimal("cantidad")), rs.getLong("precio"),
-                rs.getString("imagen_thumb_url")), empresaId, carroId);
+                rs.getString("etiqueta"), rs.getString("unidad_venta"), Cantidades.limpia(rs.getBigDecimal("cantidad")), rs.getLong("precio"),
+                rs.getString("imagen_thumb_url"), rs.getLong("categoria_id"), rs.getString("categoria")), empresaId, carroId);
     }
 
     public List<Fila> filas(long empresaId, long carroId) {

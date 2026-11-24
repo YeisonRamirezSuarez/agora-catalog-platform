@@ -1,130 +1,170 @@
+import {NgTemplateOutlet} from '@angular/common';
 import {Component, computed, inject, OnInit, signal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
 import {apiMessage, AuthService} from '@app/core/services/auth.service';
+import {MarcaAguaComponent} from '@app/shared/components/vitrina/marca-agua.component';
+import {MosaicoComponent} from '@app/shared/components/vitrina/mosaico.component';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
+import {escritorio} from '@app/shared/utils/escritorio';
 import {ADMIN_LINKS, cop} from '../admin.service';
+import {AgoraDiaComponent} from './agora-dia.component';
+import {CalleComponent} from './calle.component';
 import {
-  abrevUnidad, cantidad, dia, fechaHora, fechaIso, hora, numeroPedido, ProductoVendido, RutaDia, RutaService, Tablero
+  cuadrosVendidos, dia, fechaHora, fechaIso, hora, PedidoDia, RutaDia, RutaService, Tablero
 } from './ruta.service';
 
-/** Las rutas de un carro en el día. */
-interface CarroDelDia {
-  carroId: number;
-  nombre: string;
-  eliminado: boolean;
-  vendido: number;
-  rutas: RutaDia[];
+/** La calle de una ruta: sus tiendas en el orden en que se les vendió. */
+export interface CalleRuta {
+  id: number;
+  titulo: string;
+  ruta: RutaDia | null;
+  pedidos: PedidoDia[];
+}
+
+/** Primero las rutas en curso; al final, los pedidos que no quedaron en ninguna ruta. */
+export function callesDelDia(t: Tablero | null): CalleRuta[] {
+  if (!t) return [];
+  const pedidos = [...t.pedidosDia].reverse(), ids = new Set(t.rutas.map(r => r.id));
+  const calles: CalleRuta[] = [...t.rutas].sort((a, b) => Number(!!a.cerradaAt) - Number(!!b.cerradaAt))
+    .map(r => ({id: r.id, titulo: r.carroNombre, ruta: r, pedidos: pedidos.filter(p => p.rutaId === r.id)}));
+  const sueltos = pedidos.filter(p => p.rutaId === null || !ids.has(p.rutaId));
+  return sueltos.length ? [...calles, {id: 0, titulo: 'Otros pedidos', ruta: null, pedidos: sueltos}] : calles;
 }
 
 /**
  * Tablero de la venta en ruta, día por día: cuánto se vendió, las rutas de cada carro, lo más
- * vendido y, detrás de un botón, los pedidos del día.
+ * vendido y, en la calle de cada ruta, sus pedidos.
  */
 @Component({
   selector: 'app-tablero-rutas',
-  imports: [PanelShellComponent, RouterLink],
+  imports: [NgTemplateOutlet, PanelShellComponent, AgoraDiaComponent, CalleComponent, MarcaAguaComponent, MosaicoComponent, RouterLink],
   template: `
-    <app-panel-shell [subtitle]="empresa()" [links]="links">
-      <header class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 class="page-title">Rutas</h1>
-          <p class="mt-1 text-muted">Cómo le fue a la venta en ruta cada día.</p>
-        </div>
-        <div class="flex items-center gap-1">
-          <button type="button" class="btn min-h-11 min-w-11 px-0" aria-label="Día anterior" (click)="mover(-1)">‹</button>
-          <input class="input min-h-11 w-40" type="date" aria-label="Día" [max]="hoy" [value]="fecha()"
+    <app-panel-shell vitrina [ancho]="escritorio()" [subtitle]="empresa()" [links]="links">
+      <ng-template #dias>
+        <div class="flex w-full items-center gap-2 sm:w-auto">
+          <button type="button" class="btn btn-noche size-12 shrink-0 rounded-full p-0" aria-label="Día anterior" (click)="mover(-1)">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <input class="input min-h-12 min-w-0 flex-1 rounded-full px-5 sm:w-48" type="date" aria-label="Día" [max]="hoy" [value]="fecha()"
                  (change)="irA($any($event.target).value)">
-          <button type="button" class="btn min-h-11 min-w-11 px-0" aria-label="Día siguiente" [disabled]="fecha() >= hoy" (click)="mover(1)">›</button>
+          <button type="button" class="btn btn-noche size-12 shrink-0 rounded-full p-0" aria-label="Día siguiente" [disabled]="fecha() >= hoy" (click)="mover(1)">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
         </div>
+      </ng-template>
+      @if (escritorio()) {
+        <div class="puesto">
+          <aside class="mando" aria-label="El día">
+            <div class="flex items-baseline justify-between gap-3">
+              <h1 class="font-display text-[26px] font-semibold leading-tight text-white">Rutas</h1>
+              @if (fecha() !== hoy) { <button type="button" class="link-noche min-h-11 text-sm" (click)="irA(hoy)">Ver hoy</button> }
+            </div>
+            <div class="en-noche mb-5 mt-3"><ng-container [ngTemplateOutlet]="dias" /></div>
+            @if (tablero(); as t) {
+              <app-agora-dia [tablero]="t" [hoy]="fecha() === hoy" [pegado]="true" />
+            }
+            <section class="cesta" [class.sola]="!tablero()" aria-label="Rutas del día">
+              <p class="flex shrink-0 items-baseline justify-between gap-3 border-b border-line pb-2">
+                <span class="font-display text-xl font-semibold">{{ titulo() }}</span>
+                <a class="btn-link -my-2 inline-flex min-h-11 shrink-0 items-center text-sm" routerLink="/admin/carros">Ver los carros</a>
+              </p>
+              @if (tablero()?.rutas?.length) {
+                <ul class="filas-altas" aria-label="Rutas del día">
+                  @for (b of calles(); track b.id) {
+                    @if (b.ruta; as r) {
+                      <li>
+                        <button type="button" class="fila-alta" (click)="verRuta(r.id)">
+                          <span class="min-w-0 flex-1">
+                            <span class="titulo-fila">{{ r.carroNombre }}</span>
+                            <span class="block truncate text-sm text-muted">Ruta {{ r.numero }} · {{ r.pedidos === 1 ? '1 pedido' : r.pedidos + ' pedidos' }}</span>
+                          </span>
+                          <span class="shrink-0 text-right">
+                            <b class="block tabular-nums">{{ cop(r.vendido) }}</b>
+                            @if (!r.cerradaAt) { <span class="text-sm font-semibold text-ok-ink">En curso</span> }
+                          </span>
+                        </button>
+                      </li>
+                    }
+                  }
+                </ul>
+              } @else if (tablero()) { <app-marca-agua icono="tienda" [texto]="fecha() === hoy ? 'Véndele a la primera tienda' : 'Un día sin rutas'" /> }
+              @else { <span class="flex-1"></span> }
+              @if (fecha() === hoy) {
+                <a class="btn btn-dark mt-3 min-h-14 w-full shrink-0 rounded-xl text-lg" routerLink="/admin/pedidos/nuevo">Vender a una tienda</a>
+              }
+            </section>
+          </aside>
+
+          <div class="mesa llena">
+            @if (error()) { <p class="alert-error mt-5" role="alert">{{ error() }}</p> }
+            @if (tablero(); as t) {
+              @for (b of calles(); track b.id) {
+                <section class="transition-opacity" [class.opacity-50]="cargando()" [attr.id]="'ruta-' + b.id" [attr.aria-label]="b.titulo">
+                  <header class="sticky top-0 z-10 -mx-6 flex min-h-16 flex-wrap items-center gap-x-3 bg-white/95 px-6 py-3">
+                    <h2 class="font-display text-[26px] font-semibold leading-tight">
+                      @if (b.ruta && !b.ruta.carroEliminado) { <a class="inline-block py-1.5 no-underline hover:underline" [routerLink]="['/admin/carros', b.ruta.carroId]">{{ b.titulo }}</a> } @else { {{ b.titulo }} }
+                    </h2>
+                    @if (b.ruta; as r) {
+                      <span class="text-muted">Ruta {{ r.numero }} · {{ salida(r) }}@if (r.cerradaAt) { a {{ hora(r.cerradaAt) }} }@if (r.carroEliminado) { · eliminado }</span>
+                      @if (!r.cerradaAt) { <span class="badge bg-ok-soft text-ok-ink">En curso</span> }
+                      <b class="ml-auto font-display text-[26px] font-semibold tabular-nums">{{ cop(r.vendido) }}</b>
+                    }
+                  </header>
+                  @if (b.pedidos.length) { <app-calle class="pb-8" [pedidos]="b.pedidos" /> }
+                  @else { <p class="pb-8 text-muted">Todavía sin pedidos.</p> }
+                </section>
+              } @empty { <app-marca-agua icono="calle" [texto]="fecha() === hoy ? 'Hoy todavía no sale ningún carro' : 'Ese día no salió ningún carro'" /> }
+              @if (t.productos.length) {
+                <section class="crece grid grid-rows-[auto_1fr] transition-opacity" [class.opacity-50]="cargando()" aria-labelledby="r-vendido">
+                  <h2 id="r-vendido" class="mb-3 font-display text-[26px] font-semibold leading-tight">Lo más vendido</h2>
+                  <app-mosaico [cuadros]="vendidos()" />
+                </section>
+              }
+            } @else if (!error()) { <p class="pt-6 text-muted">Cargando…</p> }
+          </div>
+        </div>
+      } @else {
+      <header class="flex flex-wrap items-end justify-between gap-3">
+        <div class="flex w-full items-baseline justify-between gap-4 sm:w-auto">
+          <h1 class="page-title text-white">Rutas</h1>
+          @if (fecha() !== hoy) { <button type="button" class="link-noche min-h-11" (click)="irA(hoy)">Ver hoy</button> }
+          @else { <b class="text-white">Hoy</b> }
+        </div>
+        <ng-container [ngTemplateOutlet]="dias" />
       </header>
-      <p class="mt-3 text-sm font-semibold">
-        {{ titulo() }}
-        @if (fecha() !== hoy) { · <button type="button" class="btn-link text-sm" (click)="irA(hoy)">Ver hoy</button> }
-      </p>
 
       @if (error()) { <p class="alert-error mt-6" role="alert">{{ error() }}</p> }
 
       @if (tablero(); as t) {
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div class="card col-span-2 p-4 sm:col-span-1">
-            <p class="text-sm text-muted">Vendido</p>
-            <p class="text-3xl font-semibold tabular-nums">{{ cop(t.vendido) }}</p>
-          </div>
-          <div class="card p-4">
-            <p class="text-sm text-muted">Pedidos</p>
-            <p class="text-3xl font-semibold tabular-nums">{{ t.pedidos }}</p>
-          </div>
-          <div class="card p-4">
-            <p class="text-sm text-muted">Rutas</p>
-            <p class="text-3xl font-semibold tabular-nums">{{ t.rutas.length }}</p>
-          </div>
-        </div>
-
-        <h2 class="mt-8 text-lg font-semibold">Por carro</h2>
-        @for (c of carros(); track c.carroId) {
-          <article class="card mt-3 p-4">
-            <header class="flex items-baseline justify-between gap-3">
-              @if (c.eliminado) {
-                <p class="font-semibold">{{ c.nombre }} <span class="text-xs font-normal text-muted">(eliminado)</span></p>
-              } @else {
-                <a class="font-semibold" [routerLink]="['/admin/carros', c.carroId]">{{ c.nombre }}</a>
-              }
-              <p class="font-semibold tabular-nums">{{ cop(c.vendido) }}</p>
-            </header>
-            <ul class="mt-2 divide-y divide-line text-sm">
-              @for (r of c.rutas; track r.id) {
-                <li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">
-                  <span>
-                    <b>Ruta {{ r.numero }}</b>
-                    <span class="text-muted"> · {{ salida(r) }}@if (r.cerradaAt) { a {{ hora(r.cerradaAt) }} }</span>
-                    @if (!r.cerradaAt) { <span class="badge ml-1 bg-ok-soft text-ok-ink">En curso</span> }
-                  </span>
-                  <span class="text-muted tabular-nums">{{ r.pedidos === 1 ? '1 pedido' : r.pedidos + ' pedidos' }} · <b class="text-ink">{{ cop(r.vendido) }}</b></span>
-                </li>
-              }
-            </ul>
-          </article>
-        } @empty {
-          <p class="card mt-3 px-4 py-8 text-center text-muted">Ese día no salió ningún carro.</p>
-        }
-
-        @if (t.productos.length) {
-          <h2 class="mt-8 text-lg font-semibold">Lo más vendido</h2>
-          <ul class="card mt-3 divide-y divide-line text-sm">
-            @for (p of t.productos; track $index) {
-              <li class="grid grid-cols-[1fr_auto_auto] items-baseline gap-3 px-4 py-2">
-                <span class="min-w-0 truncate"><b>{{ p.nombre }}</b>@if (p.presentacion) { <span class="text-muted"> · {{ p.presentacion }}</span> }</span>
-                <span class="text-muted tabular-nums">{{ cant(p.cantidad) }} {{ abrev(p) }}</span>
-                <span class="w-24 text-right font-semibold tabular-nums">{{ cop(p.total) }}</span>
-              </li>
-            }
-          </ul>
-        }
-
-        @if (t.pedidosDia.length) {
-          <button type="button" class="btn mt-8 w-full" [attr.aria-expanded]="verPedidos()" (click)="verPedidos.set(!verPedidos())">
-            {{ verPedidos() ? 'Ocultar pedidos' : 'Ver pedidos (' + t.pedidosDia.length + ')' }}
-          </button>
-          @if (verPedidos()) {
-            <ul class="card mt-3 divide-y divide-line">
-              @for (p of t.pedidosDia; track p.id) {
-                <li>
-                  <a class="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 text-sm no-underline hover:bg-wash"
-                     [routerLink]="['/admin/pedidos', p.id]">
-                    <span class="min-w-0">
-                      <span class="block truncate font-semibold">{{ p.tiendaNombre }}</span>
-                      <span class="block text-xs text-muted">{{ numero(p.numero) }} · {{ p.carroNombre }} · {{ hora(p.createdAt) }}@if (p.estado === 'ANULADO') { · anulado }</span>
-                    </span>
-                    <span class="font-semibold tabular-nums" [class.line-through]="p.estado === 'ANULADO'">{{ cop(p.total) }} ›</span>
-                  </a>
-                </li>
-              }
-            </ul>
+        <div class="mt-5 grid gap-5 transition-opacity" [class.opacity-50]="cargando()">
+          <app-agora-dia [tablero]="t" [hoy]="fecha() === hoy" />
+          @for (b of calles(); track b.id) {
+            <section class="papel min-w-0" [attr.aria-label]="b.titulo">
+              <header class="mb-3 grid grid-cols-[1fr_auto] gap-x-3">
+                <h2 class="font-display text-2xl font-semibold leading-tight">
+                  @if (b.ruta && !b.ruta.carroEliminado) { <a class="-my-2 inline-block py-2 no-underline" [routerLink]="['/admin/carros', b.ruta.carroId]">{{ b.titulo }}</a> } @else { {{ b.titulo }} }
+                </h2>
+                @if (b.ruta; as r) {
+                  <b class="text-right font-display text-2xl font-semibold leading-tight">{{ cop(r.vendido) }}</b>
+                  <p class="text-muted" [class.col-span-2]="r.cerradaAt">Ruta {{ r.numero }} · {{ salida(r) }}@if (r.cerradaAt) { a {{ hora(r.cerradaAt) }} }@if (r.carroEliminado) { · eliminado }</p>
+                  @if (!r.cerradaAt) { <span class="text-right text-[15px] font-semibold text-ok-ink">En curso</span> }
+                }
+              </header>
+              @if (b.pedidos.length) { <app-calle [pedidos]="b.pedidos" /> }
+              @else { <app-marca-agua class="py-4" icono="tienda" texto="Véndele a la primera tienda" /> }
+            </section>
+          } @empty { <app-marca-agua class="noche py-6" icono="calle" [texto]="fecha() === hoy ? 'Hoy todavía no sale ningún carro' : 'Ese día no salió ningún carro'" /> }
+          @if (t.productos.length) {
+            <section class="min-w-0" aria-labelledby="r-vendido">
+              <h2 id="r-vendido" class="mb-3 font-display text-2xl font-semibold text-white">Lo más vendido</h2>
+              <app-mosaico [cuadros]="vendidos()" />
+            </section>
           }
-        }
+        </div>
       } @else if (!error()) {
-        <p class="mt-6 text-muted">Cargando…</p>
+        <p class="mt-6 text-night-muted">Cargando…</p>
+      }
       }
     </app-panel-shell>
   `
@@ -135,31 +175,26 @@ export class TableroRutasComponent implements OnInit {
   private readonly auth = inject(AuthService);
   readonly links = ADMIN_LINKS;
   readonly cop = cop;
-  readonly cant = cantidad;
   readonly hora = hora;
-  readonly numero = numeroPedido;
   readonly hoy = fechaIso(new Date());
 
   readonly empresa = computed(() => this.auth.usuario()?.empresaNombre ?? 'Panel del negocio');
   readonly fecha = signal(this.hoy);
   readonly tablero = signal<Tablero | null>(null);
   readonly error = signal('');
-  readonly verPedidos = signal(false);
+  readonly cargando = signal(false);
+  readonly escritorio = escritorio();
 
   /** «Hoy», «Ayer» o «Lunes 9 de noviembre». */
   readonly titulo = computed(() => dia(this.fecha() + 'T12:00:00'));
 
-  /** Las rutas agrupadas por carro, con lo que vendió cada uno. */
-  readonly carros = computed<CarroDelDia[]>(() => {
-    const carros = new Map<number, CarroDelDia>();
-    for (const r of this.tablero()?.rutas ?? []) {
-      const c = carros.get(r.carroId) ?? {carroId: r.carroId, nombre: r.carroNombre, eliminado: r.carroEliminado, vendido: 0, rutas: []};
-      c.vendido += r.vendido;
-      c.rutas.push(r);
-      carros.set(r.carroId, c);
-    }
-    return [...carros.values()];
-  });
+  readonly vendidos = computed(() => cuadrosVendidos(this.tablero()?.productos ?? []));
+  readonly calles = computed(() => callesDelDia(this.tablero()));
+
+  /** Lleva a la calle de esa ruta. */
+  verRuta(id: number): void {
+    document.getElementById('ruta-' + id)?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
 
   ngOnInit(): void {
     this.cargar();
@@ -182,17 +217,23 @@ export class TableroRutasComponent implements OnInit {
     return fechaIso(new Date(r.iniciadaAt)) === this.fecha() ? hora(r.iniciadaAt) : 'salió el ' + fechaHora(r.iniciadaAt);
   }
 
-  abrev(p: ProductoVendido): string {
-    return abrevUnidad(p.unidadVenta, p.presentacion);
-  }
-
   private cargar(): void {
-    this.tablero.set(null);
+    const fecha = this.fecha();
+    this.cargando.set(true);
     this.error.set('');
-    this.verPedidos.set(false);
-    this.api.tablero(this.fecha()).subscribe({
-      next: t => this.tablero.set(t),
-      error: err => this.error.set(apiMessage(err))
+    // Si mientras tanto se pasó a otro día, esta respuesta ya no sirve.
+    this.api.tablero(fecha).subscribe({
+      next: t => {
+        if (fecha !== this.fecha()) return;
+        this.tablero.set(t);
+        this.cargando.set(false);
+      },
+      error: err => {
+        if (fecha !== this.fecha()) return;
+        this.tablero.set(null);
+        this.cargando.set(false);
+        this.error.set(apiMessage(err));
+      }
     });
   }
 }

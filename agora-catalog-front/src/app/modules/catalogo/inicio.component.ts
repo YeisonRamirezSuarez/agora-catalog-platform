@@ -2,16 +2,11 @@ import {afterNextRender, Component, computed, ElementRef, inject, input, signal,
 import {DomSanitizer} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
 
-import {IconoSello} from './catalogo.models';
 import {CatalogoStore} from './catalogo.store';
 import {lineas, MSG_GENERAL, phone, porRelevancia, resumenDomicilio, resumenHorario, waHref} from './catalogo.util';
 import {fachadaSvg, FLECHA_NOTA, OLA, selloSvg} from './fachadas';
-import {IconoComponent, NombreIcono} from './icono.component';
+import {ICONO_SELLO, IconoComponent} from './icono.component';
 import {FotoComponent, TarjetaComponent} from './piezas.component';
-
-const ICONO_SELLO: Record<IconoSello, NombreIcono> = {
-  CALIDAD: 'leafshield', DOMICILIO: 'moto', WHATSAPP: 'wa', PRECIO: 'shield', TRADICION: 'award', HORARIO: 'clock'
-};
 
 type Pestana = string; // 'todos' | 'ofertas' | 'mas' | 'c<id>'
 

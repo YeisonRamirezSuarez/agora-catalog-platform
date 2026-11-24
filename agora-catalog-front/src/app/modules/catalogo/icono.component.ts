@@ -1,6 +1,8 @@
 import {Component, computed, inject, input} from '@angular/core';
 import {DomSanitizer} from '@angular/platform-browser';
 
+import {IconoSello} from './catalogo.models';
+
 /** Trazos de los íconos del catálogo (24x24, línea), los mismos del prototipo. */
 const ICONOS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -32,6 +34,10 @@ const ICONOS = {
 } as const;
 
 export type NombreIcono = keyof typeof ICONOS;
+
+export const ICONO_SELLO: Record<IconoSello, NombreIcono> = {
+  CALIDAD: 'leafshield', DOMICILIO: 'moto', WHATSAPP: 'wa', PRECIO: 'shield', TRADICION: 'award', HORARIO: 'clock'
+};
 
 /** <svg catIcono="cart"></svg>: el tamaño lo da el CSS del catálogo, como en el prototipo. */
 @Component({

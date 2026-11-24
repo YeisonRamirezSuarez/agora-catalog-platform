@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 
-import {CATALOGO, entrarAlPanel, FOTO, irEnElPanel, sinDesbordeHorizontal, sinWhatsapp} from './ayudas';
+import {CATALOGO, entrarAlPanel, FOTO, irEnElPanel, menuDelPanel, sinDesbordeHorizontal, sinWhatsapp} from './ayudas';
 
 /** El panel del negocio con el administrador de prueba de la semilla. */
 test.describe('panel del negocio', () => {
@@ -12,13 +12,14 @@ test.describe('panel del negocio', () => {
   test('inicio: contadores, QR y estadísticas; menú usable', async ({page, isMobile}) => {
     await expect(page.getByRole('img', {name: 'Código QR del catálogo'})).toBeVisible();
     await expect(page.getByRole('heading', {name: /Tu catálogo en los últimos 30 días/})).toBeVisible();
-    if (isMobile) await expect(page.getByRole('navigation', {name: 'Menú'}).filter({visible: true}).getByRole('link')).toHaveCount(6);
+    if (isMobile) await expect((await menuDelPanel(page)).getByRole('link')).toHaveCount(6);
     await sinDesbordeHorizontal(page);
   });
 
   test('franja: "Elegir foto" abre el selector, guarda y se ve en el inicio del catálogo', async ({page}) => {
     await irEnElPanel(page, 'Categorías');
-    await page.locator('li').filter({hasText: 'Franja en el inicio'}).getByRole('button', {name: 'Franja'}).click();
+    await page.locator('li').filter({hasText: 'Franja en el inicio'}).getByRole('button', {name: /^Editar /}).click();
+    await page.getByRole('button', {name: 'Cambiar franja'}).click();
     const hoja = page.getByRole('dialog', {name: /^Franja de /});
     // El selector de archivos se abre con un clic de verdad en el botón (el label del input).
     const selector = page.waitForEvent('filechooser');
@@ -49,7 +50,7 @@ test.describe('panel del negocio', () => {
 
   test('horario: el catálogo dice si el negocio está abierto', async ({page}, info) => {
     test.skip(info.project.name !== 'computador', 'una vez basta: cambia el horario del negocio');
-    await irEnElPanel(page, 'Configuración');
+    await page.goto('/admin/configuracion?ajuste=horario');
     // Todo el día, todos los días: siempre abierto, sin depender de la hora en que corra la prueba.
     for (const dia of ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']) {
       await page.getByRole('switch', {name: dia}).check();
@@ -67,7 +68,7 @@ test.describe('panel del negocio', () => {
   test('domicilio: costo en el total, pedido mínimo y recoger en la tienda', async ({page}, info) => {
     test.skip(info.project.name !== 'computador', 'una vez basta: cambia la configuración del negocio');
     const domicilio = async (activo: boolean) => {
-      await page.goto('/admin/configuracion');
+      await page.goto('/admin/configuracion?ajuste=domicilios');
       await page.getByRole('switch', {name: /Hago domicilios/}).setChecked(activo);
       if (activo) {
         await page.getByLabel('Costo del domicilio').fill('3000');

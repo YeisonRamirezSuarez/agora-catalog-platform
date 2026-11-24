@@ -4,19 +4,19 @@ import {Router} from '@angular/router';
 
 import {apiMessage, AuthService} from '@app/core/services/auth.service';
 import {PasswordToggleComponent} from '@app/shared/components/password-toggle/password-toggle.component';
+import {EntradaComponent} from '@app/shared/components/vitrina/entrada.component';
 
 const iguales = (group: AbstractControl): ValidationErrors | null =>
   group.get('nueva')?.value === group.get('confirmar')?.value ? null : {distintas: true};
 
 @Component({
   selector: 'app-cambiar-contrasena',
-  imports: [ReactiveFormsModule, PasswordToggleComponent],
+  imports: [EntradaComponent, ReactiveFormsModule, PasswordToggleComponent],
   template: `
-    <main class="panel-surface grid place-items-center px-4 py-6">
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="card grid w-full max-w-[420px] gap-[18px] px-7 py-8">
-        <img src="assets/images/brand/logo.svg" alt="Agorá Catalog" width="123" height="26">
+    <app-entrada>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-[18px]">
         <div>
-          <h1 class="page-title">Crea tu contraseña</h1>
+          <h1 class="font-display text-[34px] font-semibold leading-tight">Crea tu contraseña</h1>
           <p class="mt-1 text-muted">
             @if (auth.usuario()?.debeCambiarPassword) {
               Entraste con una contraseña temporal. Elige una propia para seguir.
@@ -58,10 +58,10 @@ const iguales = (group: AbstractControl): ValidationErrors | null =>
           </p>
         </div>
 
-        <button class="btn btn-dark w-full" [disabled]="loading()">{{ loading() ? 'Guardando…' : 'Guardar contraseña' }}</button>
-        <button type="button" class="btn-link justify-self-center text-sm" (click)="auth.logout()">Salir</button>
+        <button class="btn btn-dark min-h-14 w-full rounded-xl text-lg" [disabled]="loading()">{{ loading() ? 'Guardando…' : 'Guardar contraseña' }}</button>
+        <button type="button" class="btn-link min-h-11 justify-self-center px-4" (click)="auth.logout()">Salir</button>
       </form>
-    </main>
+    </app-entrada>
   `
 })
 export class CambiarContrasenaComponent {

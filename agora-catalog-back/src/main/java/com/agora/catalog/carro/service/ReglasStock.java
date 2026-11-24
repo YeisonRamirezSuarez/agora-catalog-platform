@@ -39,6 +39,11 @@ public class ReglasStock {
             return producto.id() + "|" + (presentacion == null ? "" : presentacion.toLowerCase());
         }
 
+        /** Cómo se llama lo que se vende: la principal va con presentación null pero también tiene nombre. */
+        public String etiqueta() {
+            return presentacion != null ? presentacion : producto.presentacion();
+        }
+
         public Linea con(BigDecimal otra) {
             return new Linea(producto, presentacion, nombre, otra, precio);
         }

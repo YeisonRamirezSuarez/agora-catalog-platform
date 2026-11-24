@@ -6,15 +6,15 @@ import {PanelLink} from '@app/shared/layouts/panel-shell/panel-shell.component';
 
 /** Menú del panel del negocio, el mismo en todas sus pantallas. */
 export const ADMIN_LINKS: PanelLink[] = [
-  {label: 'Inicio', path: '/admin'},
-  {label: 'Nuevo pedido', path: '/admin/pedidos/nuevo', modulo: 'VENTA_RUTA'},
-  {label: 'Productos', path: '/admin/productos'},
-  {label: 'Categorías', path: '/admin/categorias'},
-  {label: 'Colecciones', path: '/admin/colecciones', modulo: 'COLECCIONES'},
-  {label: 'Carros', path: '/admin/carros', modulo: 'VENTA_RUTA'},
-  {label: 'Rutas', path: '/admin/rutas', modulo: 'VENTA_RUTA'},
-  {label: 'Importar', path: '/admin/importar', modulo: 'IMPORTAR_EXCEL'},
-  {label: 'Configuración', path: '/admin/configuracion'},
+  {label: 'Inicio', path: '/admin', icono: 'M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9', fijo: true},
+  {label: 'Nuevo pedido', path: '/admin/pedidos/nuevo', icono: 'M5 8h14l-1 12H6L5 8Zm4 0V6a3 3 0 0 1 6 0v2M9 14h6M12 11v6', centro: 'Vender', modulo: 'VENTA_RUTA'},
+  {label: 'Carros', path: '/admin/carros', icono: 'M3 4h2l2.4 11h10.2L20 7.5H6M9 20h.01M17 20h.01', fijo: true, modulo: 'VENTA_RUTA'},
+  {label: 'Rutas', path: '/admin/rutas', icono: 'M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm12-12a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 18h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8', modulo: 'VENTA_RUTA'},
+  {label: 'Productos', path: '/admin/productos', icono: 'M4 20V10a8 8 0 0 1 16 0v10H4Zm0-7h16M4 17h16', fijo: true},
+  {label: 'Categorías', path: '/admin/categorias', icono: 'M3 18a9 9 0 0 1 18 0H3Zm9-9v5M5.6 11.6l3.5 3.6M18.4 11.6l-3.5 3.6'},
+  {label: 'Colecciones', path: '/admin/colecciones', icono: 'M4 8h12v12H4V8Zm4 0V4h12v12h-4', modulo: 'COLECCIONES'},
+  {label: 'Importar', path: '/admin/importar', icono: 'M12 3v12m0 0 4-4m-4 4-4-4M4 17v4h16v-4', modulo: 'IMPORTAR_EXCEL'},
+  {label: 'Configuración', path: '/admin/configuracion', icono: 'M4 7h9m5 0h2M4 17h2m5 0h9M15.5 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm-7 10a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', fijo: true},
 ];
 
 export type UnidadVenta = 'UNIDAD' | 'LIBRA' | 'KILO' | 'GRAMOS' | 'PAQUETE' | 'CAJA';
@@ -392,6 +392,15 @@ export function contraste(a: string, b: string): number {
   };
   const [x, y] = [lum(a), lum(b)];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/** La primera foto de producto de cada categoría; si todos los que tienen foto están agotados, sirve la de uno de ellos. */
+export function fotoPorCategoria(productos: Pick<Producto, 'categoriaId' | 'imagenThumbUrl' | 'disponible'>[]): Map<number, string> {
+  const fotos = new Map<number, string>();
+  for (const p of [...productos].sort((a, b) => Number(b.disponible) - Number(a.disponible))) {
+    if (p.imagenThumbUrl && !fotos.has(p.categoriaId)) fotos.set(p.categoriaId, p.imagenThumbUrl);
+  }
+  return fotos;
 }
 
 /** Pesos colombianos sin decimales: 12500 -> "$12.500". */

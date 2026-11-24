@@ -104,7 +104,7 @@ public class EditarPedidoTiendaService {
             long precio = precios.get(l.clave());
             long subtotal = l.cantidad().multiply(BigDecimal.valueOf(precio)).setScale(0, RoundingMode.HALF_UP).longValueExact();
             pedidos.insertItem(empresaId, pedidoId, l.producto().id(), l.producto().nombre(), l.presentacion(),
-                    l.producto().unidadVenta(), l.cantidad(), l.precio(), precio, subtotal);
+                    l.etiqueta(), l.producto().unidadVenta(), l.cantidad(), l.precio(), precio, subtotal);
             total += subtotal;
         }
 

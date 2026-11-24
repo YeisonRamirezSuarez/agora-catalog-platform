@@ -3,6 +3,7 @@ import {HttpTestingController} from '@angular/common/http/testing';
 
 import {commonTestProviders} from 'src/testing/test-providers';
 import {Sesion} from '@app/core/interfaces/sesion.interface';
+import {AuthService} from './auth.service';
 import {NegocioService} from './negocio.service';
 
 const sesion = (id: number, rol: 'ADMIN_EMPRESA' | 'SUPER_ADMIN'): Sesion => ({
@@ -44,6 +45,19 @@ describe('NegocioService', () => {
     expect(recibidos).toEqual(new Set(['VENTA_RUTA', 'COLECCIONES']));
     expect(negocio.tiene('VENTA_RUTA')).toBe(true);
     expect(negocio.tiene('IMPORTAR_EXCEL')).toBe(false);
+  });
+
+  it('vuelve a pedir los módulos al entrar de nuevo con el mismo usuario', () => {
+    const negocio = iniciar(sesion(1, 'ADMIN_EMPRESA'));
+    negocio.cargarModulos().subscribe();
+    backend.expectOne('/admin/modulos').flush([]);
+
+    // Mientras tanto el super admin enciende el módulo desde la misma pestaña.
+    TestBed.inject(AuthService).login('n@x.co', 'x').subscribe();
+    backend.expectOne('/auth/login').flush(sesion(1, 'ADMIN_EMPRESA'));
+    negocio.cargarModulos().subscribe();
+    backend.expectOne('/admin/modulos').flush(['VENTA_RUTA']);
+    expect(negocio.tiene('VENTA_RUTA')).toBe(true);
   });
 
   it('el super admin no tiene negocio ni módulos', () => {

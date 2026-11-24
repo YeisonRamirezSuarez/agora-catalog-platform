@@ -4,7 +4,9 @@ import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 
 import {apiMessage, AuthService} from '@app/core/services/auth.service';
 import {PasswordToggleComponent} from '@app/shared/components/password-toggle/password-toggle.component';
+import {MarcaAguaComponent} from '@app/shared/components/vitrina/marca-agua.component';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
+import {escritorio} from '@app/shared/utils/escritorio';
 import {SUPERADMIN_LINKS} from '../superadmin-links';
 import {CorreoEnvio, CorreoService, ProveedorCorreo, ResultadoEnvio, Seguridad} from './correo.service';
 
@@ -16,15 +18,19 @@ const ATAJOS: {nombre: string; host: string; puerto: number; seguridad: Segurida
 
 @Component({
   selector: 'app-correo',
-  imports: [PanelShellComponent, ReactiveFormsModule, PasswordToggleComponent, DatePipe],
+  imports: [PanelShellComponent, MarcaAguaComponent, ReactiveFormsModule, PasswordToggleComponent, DatePipe],
   template: `
-    <app-panel-shell subtitle="Super admin" [links]="links">
-      <header>
-        <h1 class="page-title">Correo</h1>
-        <p class="mt-1 max-w-2xl text-muted">
+    <app-panel-shell vitrina [ancho]="escritorio()" subtitle="Super admin" [links]="links">
+      <div [class.puesto]="escritorio()">
+      <aside [class.mando]="escritorio()" aria-label="Correo">
+        <h1 class="page-title text-white">Correo</h1>
+        <p class="mt-1 max-w-2xl text-night-muted">
           Cuenta desde la que la plataforma envía los correos, como el usuario y la contraseña de cada negocio nuevo.
         </p>
-      </header>
+      </aside>
+      <div [class]="escritorio() ? 'mesa' : 'papel mt-4'">
+      <div class="grid gap-x-14 gap-y-9 lg:py-6 xl:grid-cols-2">
+      <div>
 
       @if (error()) {
         <p class="alert-error mt-6" role="alert">{{ error() }}</p>
@@ -33,12 +39,12 @@ const ATAJOS: {nombre: string; host: string; puerto: number; seguridad: Segurida
         <p class="alert-ok mt-6" role="status">Proveedor guardado.</p>
       }
 
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="card mt-6 grid gap-5 p-5 sm:p-6">
+      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="mt-2 grid gap-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-lg font-semibold">Servidor SMTP</h2>
+          <h2 class="font-display text-2xl font-semibold">Servidor SMTP</h2>
           <div class="flex flex-wrap gap-2">
             @for (a of atajos; track a.nombre) {
-              <button type="button" class="btn min-h-9 px-3 text-sm" (click)="usar(a)">{{ a.nombre }}</button>
+              <button type="button" class="btn min-h-11 px-3 text-sm" (click)="usar(a)">{{ a.nombre }}</button>
             }
           </div>
         </div>
@@ -99,12 +105,14 @@ const ATAJOS: {nombre: string; host: string; puerto: number; seguridad: Segurida
         </label>
 
         <div>
-          <button class="btn btn-dark" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+          <button class="btn btn-dark min-h-14 w-full rounded-xl text-lg" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
         </div>
       </form>
 
-      <section class="card mt-6 grid gap-4 p-5 sm:p-6">
-        <h2 class="text-lg font-semibold">Enviar un correo de prueba</h2>
+      </div>
+      <div class="grid content-start gap-9">
+      <section class="grid gap-4">
+        <h2 class="font-display text-2xl font-semibold">Enviar un correo de prueba</h2>
         <div class="flex flex-wrap items-end gap-3">
           <div class="field min-w-[240px] flex-1">
             <label for="c-dest">Para</label>
@@ -124,10 +132,10 @@ const ATAJOS: {nombre: string; host: string; puerto: number; seguridad: Segurida
         }
       </section>
 
-      <section class="mt-6">
-        <h2 class="text-lg font-semibold">Últimos envíos</h2>
-        <div class="card mt-3 overflow-x-auto">
-          <table class="table min-w-[640px]">
+      <section>
+        <h2 class="font-display text-2xl font-semibold">Últimos envíos</h2>
+        <div class="mt-3">
+          <table class="table tabla-fichas">
             <thead><tr><th>Fecha</th><th>Tipo</th><th>Para</th><th>Estado</th></tr></thead>
             <tbody>
               @for (e of envios(); track e.id) {
@@ -140,17 +148,21 @@ const ATAJOS: {nombre: string; host: string; puerto: number; seguridad: Segurida
                       <span class="badge bg-ok-soft text-ok-ink">Enviado</span>
                     } @else {
                       <span class="badge bg-danger-soft text-danger-ink">Falló</span>
-                      <p class="mt-1 max-w-md text-xs text-muted">{{ e.error }}</p>
+                      <p class="mt-1 max-w-md text-sm text-muted">{{ e.error }}</p>
                     }
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="py-8 text-center text-muted">Todavía no se ha enviado ningún correo.</td></tr>
+                <tr><td colspan="4"><app-marca-agua icono="etiqueta" texto="Aquí queda cada correo enviado" /></td></tr>
               }
             </tbody>
           </table>
         </div>
       </section>
+      </div>
+      </div>
+      </div>
+      </div>
     </app-panel-shell>
   `
 })
@@ -158,6 +170,7 @@ export class CorreoComponent implements OnInit {
 
   private readonly api = inject(CorreoService);
   readonly links = SUPERADMIN_LINKS;
+  readonly escritorio = escritorio();
   readonly atajos = ATAJOS;
   readonly tipos: Record<string, string | undefined> ={BIENVENIDA: 'Bienvenida', PRUEBA: 'Prueba'};
 

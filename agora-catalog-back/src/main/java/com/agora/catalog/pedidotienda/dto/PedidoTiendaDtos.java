@@ -72,6 +72,8 @@ public final class PedidoTiendaDtos {
             Long productoId,
             String productoNombre,
             String presentacion,
+            /* Cómo se llamaba lo vendido, también si es la principal. null en pedidos viejos. */
+            String etiqueta,
             String unidadVenta,
             BigDecimal cantidad,
             long precioSugerido,

@@ -65,19 +65,20 @@ public class PedidoTiendaRepository {
     }
 
     public void insertItem(long empresaId, long pedidoId, long productoId, String nombre, String presentacion,
-                           String unidad, BigDecimal cantidad, long sugerido, long unitario, long subtotal) {
+                           String etiqueta, String unidad, BigDecimal cantidad, long sugerido, long unitario, long subtotal) {
         jdbc.update("""
                 INSERT INTO main.pedido_tienda_item (empresa_id, pedido_tienda_id, producto_id, producto_nombre, presentacion,
-                                                     unidad_venta, cantidad, precio_sugerido, precio_unitario, subtotal)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, empresaId, pedidoId, productoId, nombre, presentacion, unidad, cantidad, sugerido, unitario, subtotal);
+                                                     etiqueta, unidad_venta, cantidad, precio_sugerido, precio_unitario, subtotal)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, empresaId, pedidoId, productoId, nombre, presentacion, etiqueta, unidad, cantidad, sugerido, unitario, subtotal);
     }
 
     public Optional<PedidoResponse> findById(long empresaId, long id) {
         List<ItemResponse> items = jdbc.query("""
-                SELECT * FROM main.pedido_tienda_item WHERE empresa_id = ? AND pedido_tienda_id = ? ORDER BY id
+                SELECT i.*, COALESCE(i.etiqueta, i.presentacion) AS nombre_presentacion
+                  FROM main.pedido_tienda_item i WHERE empresa_id = ? AND pedido_tienda_id = ? ORDER BY id
                 """, (rs, i) -> new ItemResponse(rs.getObject("producto_id", Long.class), rs.getString("producto_nombre"),
-                rs.getString("presentacion"), rs.getString("unidad_venta"), Cantidades.limpia(rs.getBigDecimal("cantidad")),
+                rs.getString("presentacion"), rs.getString("nombre_presentacion"), rs.getString("unidad_venta"), Cantidades.limpia(rs.getBigDecimal("cantidad")),
                 rs.getLong("precio_sugerido"), rs.getLong("precio_unitario"), rs.getLong("subtotal")), empresaId, id);
         return jdbc.query("""
                 SELECT p.*, c.nombre AS carro_nombre, c.eliminado_at IS NOT NULL AS carro_eliminado, u.nombre AS usuario_nombre

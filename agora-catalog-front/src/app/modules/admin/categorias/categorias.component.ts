@@ -1,78 +1,152 @@
 import {Component, computed, inject, OnInit, signal} from '@angular/core';
+import {NgTemplateOutlet} from '@angular/common';
 import {CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray} from '@angular/cdk/drag-drop';
 import {FormsModule} from '@angular/forms';
+import {RouterLink} from '@angular/router';
 
 import {apiMessage, AuthService} from '@app/core/services/auth.service';
+import {ArcoComponent} from '@app/shared/components/vitrina/arco.component';
+import {MarcaAguaComponent} from '@app/shared/components/vitrina/marca-agua.component';
+import {filas, relleno} from '@app/shared/components/vitrina/mosaico.component';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
+import {escritorio} from '@app/shared/utils/escritorio';
 import {prepararFoto} from '@app/shared/utils/foto';
-import {ADMIN_LINKS, AdminService, Categoria} from '../admin.service';
-
+import {ADMIN_LINKS, AdminService, Categoria, fotoPorCategoria} from '../admin.service';
 
 /** Categorías: agregar, renombrar, ocultar, ordenar arrastrando y elegir la franja grande del inicio. */
 @Component({
   selector: 'app-categorias',
-  imports: [PanelShellComponent, FormsModule, CdkDropList, CdkDrag, CdkDragHandle],
+  imports: [ArcoComponent, MarcaAguaComponent, PanelShellComponent, FormsModule, NgTemplateOutlet, RouterLink, CdkDropList, CdkDrag, CdkDragHandle],
   template: `
-    <app-panel-shell [subtitle]="empresa()" [links]="links">
-      <header>
-        <h1 class="page-title">Categorías</h1>
-        <p class="mt-1 max-w-2xl text-muted">
-          Arrastra para cambiar el orden en que aparecen en tu catálogo. Con «Franja», una categoría sale como foto grande en el inicio.
-        </p>
-      </header>
-
-      @if (error()) { <p class="alert-error mt-6" role="alert">{{ error() }}</p> }
-      @if (aviso()) { <p class="alert-ok mt-6" role="status">{{ aviso() }}</p> }
-
-      <form class="mt-6 flex gap-2" (ngSubmit)="agregar()">
-        <input class="input" name="nueva" [(ngModel)]="nueva" placeholder="Nombre de la categoría nueva" aria-label="Nombre de la categoría nueva" maxlength="60">
-        <button class="btn btn-dark" [disabled]="!nueva.trim()">Agregar</button>
-      </form>
-
-      <ol class="card mt-4 divide-y divide-line" cdkDropList (cdkDropListDropped)="soltar($event)">
-        @for (c of categorias(); track c.id; let i = $index) {
-          <li class="flex flex-wrap items-center gap-3 bg-white px-4 py-3" cdkDrag cdkDragLockAxis="y">
-            <button type="button" class="grid size-9 cursor-grab place-items-center rounded-lg text-faint hover:bg-wash" cdkDragHandle
-                    [attr.aria-label]="'Mover ' + c.nombre + '. Usa las flechas arriba y abajo.'" (keydown)="teclado($event, i)">⋮⋮</button>
-            <div class="min-w-0 flex-1">
-              <input class="input h-10 min-h-0 border-transparent bg-transparent px-2 font-semibold hover:border-line-strong focus:bg-white"
-                     [value]="c.nombre" maxlength="60" aria-label="Nombre de la categoría" (change)="renombrar(c, $any($event.target))">
-              @if (c.bannerActivo) { <span class="badge ml-2 bg-ok-soft text-ok-ink">Franja en el inicio</span> }
+    <app-panel-shell vitrina [ancho]="escritorio()" [subtitle]="empresa()" [links]="links">
+      @if (escritorio()) {
+        <div class="puesto">
+          <aside class="mando" aria-label="Categorías">
+            <h1 class="font-display text-[26px] font-semibold leading-tight text-white">Categorías</h1>
+            <p class="ayuda mb-2 mt-1 text-sm text-night-muted">El orden de la mesa es el de tu catálogo.</p>
+            @if (actual(); as c) {
+              <app-arco [opciones]="opciones()" [elegida]="c.id" (elegir)="elegido.set($event)" />
+              <section class="cesta" [attr.aria-label]="'Ajustes de ' + c.nombre">
+                <ng-container [ngTemplateOutlet]="ajustes" [ngTemplateOutletContext]="{$implicit: c}" />
+              </section>
+            } @else {
+              <section class="cesta sola" aria-label="Categoría"><app-marca-agua icono="etiqueta" [texto]="cargando() ? 'Cargando…' : 'Crea tu primera categoría'" /></section>
+            }
+          </aside>
+          <div class="mesa llena">
+            <div class="sticky top-0 z-10 -mx-6 bg-white px-6 py-5">
+              <div class="flex min-h-12 flex-wrap items-baseline gap-x-4">
+                <h2 class="font-display text-3xl font-semibold">Así salen en tu catálogo</h2>
+                <p class="text-muted">Arrastra una para cambiarla de puesto.</p>
+              </div>
+              <ng-container [ngTemplateOutlet]="avisos" />
             </div>
-            <span class="text-sm text-muted">{{ c.productos === 1 ? '1 producto' : c.productos + ' productos' }}</span>
-            <label class="inline-flex items-center gap-2 text-sm font-semibold">
-              <input type="checkbox" class="switch" role="switch" [checked]="c.activa" [attr.aria-label]="c.nombre + ' visible en el catálogo'"
-                     (change)="visible(c, $event)">Visible
-            </label>
-            <button type="button" class="btn min-h-9 px-3 text-sm" (click)="abrirFranja(c)">Franja</button>
-            <button type="button" class="btn min-h-9 px-3 text-sm text-danger" [attr.aria-label]="'Eliminar ' + c.nombre" (click)="eliminar(c)">Eliminar</button>
-          </li>
-        } @empty {
-          <li class="px-4 py-10 text-center text-muted">{{ cargando() ? 'Cargando…' : 'Todavía no tienes categorías. Agrega la primera.' }}</li>
+            <ng-container [ngTemplateOutlet]="lista" />
+          </div>
+        </div>
+      } @else {
+        <h1 class="page-title text-white">Categorías</h1>
+        <p class="mt-1 text-night-muted">Toca una para editarla. Arrástrala de los puntos para cambiarla de puesto.</p>
+        <ng-container [ngTemplateOutlet]="avisos" />
+        <div class="mt-4"><ng-container [ngTemplateOutlet]="lista" /></div>
+        @if (actual(); as c) {
+          <div class="velo" (click)="$event.target === $event.currentTarget ? elegido.set(null) : null">
+            <section class="hoja-baja" role="dialog" aria-modal="true" [attr.aria-label]="'Ajustes de ' + c.nombre">
+              <ng-container [ngTemplateOutlet]="avisos" />
+              <ng-container [ngTemplateOutlet]="ajustes" [ngTemplateOutletContext]="{$implicit: c}" />
+              <button type="button" class="btn btn-dark min-h-12 w-full" (click)="elegido.set(null)">Listo</button>
+            </section>
+          </div>
         }
-      </ol>
+      }
+
+      <ng-template #avisos>
+        @if (error()) { <p class="alert-error mt-3" role="alert">{{ error() }}</p> }
+        @if (aviso()) { <p class="alert-ok mt-3" role="status">{{ aviso() }}</p> }
+      </ng-template>
+
+      <ng-template #lista>
+        <ol class="cuadros crece" [style.--a2]="relleno(categorias().length, 2)" [style.--a3]="relleno(categorias().length, 3)" [style.--a4]="relleno(categorias().length, 4)"
+            [style.--f2]="filas(categorias().length, 2)" [style.--f3]="filas(categorias().length, 3)" [style.--f4]="filas(categorias().length, 4)"
+            cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped)="soltar($event)">
+          @for (c of categorias(); track c.id; let i = $index) {
+            <li class="cuadro" cdkDrag [class.sin-foto]="!foto(c)" [class.apagado]="!c.activa" [class.elegido]="escritorio() && c.id === actual()?.id">
+              @if (foto(c); as f) { <img [src]="f" alt="" loading="lazy"> } @else { <span class="inicial-cuadro" aria-hidden="true">{{ c.nombre.charAt(0) }}</span> }
+              <span class="rotulo-cuadro">
+                <span class="titulo-cuadro">{{ c.nombre }}</span>
+                <span class="pie-cuadro">{{ c.productos === 1 ? '1 producto' : c.productos + ' productos' }}</span>
+                @if (c.bannerActivo) { <span class="chapa">Franja en el inicio</span> }
+                @if (!c.activa) { <span class="chapa">Oculta</span> }
+              </span>
+              <button type="button" class="tocar" [attr.aria-label]="'Editar ' + c.nombre" (click)="elegido.set(c.id)"></button>
+              <span class="numero-cuadro" aria-hidden="true">{{ i + 1 }}</span>
+              <button type="button" class="asa" cdkDragHandle [attr.aria-label]="'Mover ' + c.nombre + '. Usa las flechas.'" (keydown)="teclado($event, i)">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>
+              </button>
+            </li>
+          }
+          @if (!cargando()) {
+            <li class="cuadro-nuevo">
+              <form class="grid w-full max-w-md gap-2" (ngSubmit)="agregar()">
+                <label for="c-nueva" class="font-display text-xl font-semibold">Categoría nueva</label>
+                <span class="flex flex-wrap gap-2">
+                  <input class="input min-w-0 flex-1 basis-24" id="c-nueva" name="nueva" [(ngModel)]="nueva" placeholder="Nombre" maxlength="60">
+                  <button class="btn btn-dark px-4 max-sm:flex-1" [disabled]="!nueva.trim()">Agregar</button>
+                </span>
+              </form>
+            </li>
+          }
+        </ol>
+      </ng-template>
+
+      <ng-template #ajustes let-c>
+        <div class="flex min-h-0 flex-1 flex-col gap-3">
+          <div class="field"><label for="c-nombre">Nombre</label>
+            <input #campo class="input font-display text-xl font-semibold" id="c-nombre" [value]="c.nombre" maxlength="60" (change)="renombrar(c, campo)"></div>
+          <label class="flex min-h-11 items-center justify-between gap-3 font-semibold">{{ c.activa ? 'Se ve en el catálogo' : 'Oculta en el catálogo' }}
+            <input type="checkbox" class="switch" role="switch" [checked]="c.activa" [attr.aria-label]="c.nombre + ' visible en el catálogo'" (change)="visible(c, $event)">
+          </label>
+          <button type="button" class="franja-chica" (click)="abrirFranja(c)">
+            @if (c.bannerUrl || foto(c); as f) { <img [src]="f" alt=""> }
+            <span class="relative grid gap-0.5 text-left">
+              <span class="font-display text-lg font-semibold leading-tight">{{ c.bannerActivo ? (c.bannerTitulo || c.nombre) : c.nombre }}</span>
+              <span class="text-sm underline underline-offset-[3px]">{{ c.bannerActivo ? 'Cambiar franja' : 'Poner franja en el inicio' }}</span>
+            </span>
+          </button>
+          <div class="mt-auto flex items-center justify-between gap-3">
+            @if (c.productos) { <a class="btn-link inline-flex !min-h-11 items-center" routerLink="/admin/productos" [queryParams]="{categoria: c.id}">Ver sus productos</a> }
+            <button type="button" class="btn-link ml-auto inline-flex !min-h-11 items-center !text-danger" [attr.aria-label]="'Eliminar ' + c.nombre" (click)="eliminar(c)">Eliminar</button>
+          </div>
+        </div>
+      </ng-template>
 
       @if (franja(); as c) {
-        <div class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" (click)="$event.target === $event.currentTarget ? franja.set(null) : null">
-          <form class="card grid w-full max-w-lg gap-4 p-6" role="dialog" aria-modal="true" [attr.aria-label]="'Franja de ' + c.nombre" (ngSubmit)="guardarFranja(c)">
-            <h2 class="text-xl font-semibold">Franja de «{{ c.nombre }}» en el inicio</h2>
-            <p class="text-sm text-muted">Una foto grande con un título que lleva a esta categoría.
-              @if (otraConFranja(c); as otra) { Se la quita a «{{ otra }}»: solo una categoría tiene franja. }</p>
-            @if (previaFranja() || c.bannerUrl) {
-              <img [src]="previaFranja() || c.bannerUrl" alt="" class="aspect-[8/3] w-full rounded-xl object-cover">
-            }
-            <label class="btn cursor-pointer justify-self-start">
-              {{ previaFranja() || c.bannerUrl ? 'Cambiar foto' : 'Elegir foto' }}
+        <div class="velo centrado" (click)="$event.target === $event.currentTarget ? franja.set(null) : null">
+          <form class="hoja-baja !max-w-3xl" role="dialog" aria-modal="true" [attr.aria-label]="'Franja de ' + c.nombre" (ngSubmit)="guardarFranja(c)">
+            <div>
+              <h2 class="font-display text-2xl font-semibold">Franja de «{{ c.nombre }}»</h2>
+              @if (otraConFranja(c); as otra) { <p class="text-sm text-muted">Reemplaza a la de «{{ otra }}»: solo una categoría tiene franja.</p> }
+            </div>
+            <label class="franja-viva">
+              @if (previaFranja() || c.bannerUrl) { <img [src]="previaFranja() || c.bannerUrl" alt=""> }
+              <span class="texto-franja">
+                <span class="whitespace-pre-line font-display text-2xl font-semibold leading-tight sm:text-4xl">{{ datos.titulo }}</span>
+                <span class="max-w-[30ch] text-sm sm:text-base">{{ datos.frase }}</span>
+              </span>
+              @if (datos.nota) { <span class="nota-franja font-hand">{{ datos.nota }}</span> }
+              <span class="chapa absolute bottom-3 right-3">{{ previaFranja() || c.bannerUrl ? 'Cambiar foto' : 'Elegir foto' }}</span>
               <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" (change)="elegirFoto($event)">
             </label>
             @if (errorFranja()) { <p class="alert-error" role="alert">{{ errorFranja() }}</p> }
-            <div class="field"><label for="f-tit">Título</label><textarea class="input py-2" id="f-tit" name="titulo" rows="2" maxlength="40" [(ngModel)]="datos.titulo" placeholder="Combos de la casa"></textarea></div>
-            <div class="field"><label for="f-fra">Frase</label><input class="input" id="f-fra" name="frase" maxlength="80" [(ngModel)]="datos.frase"></div>
-            <div class="field"><label for="f-not">Nota escrita a mano</label><textarea class="input py-2" id="f-not" name="nota" rows="2" maxlength="32" [(ngModel)]="datos.nota" placeholder="Listos para disfrutar"></textarea></div>
-            <div class="flex flex-wrap gap-2">
-              <button class="btn btn-dark" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar franja' }}</button>
-              @if (c.bannerActivo) { <button type="button" class="btn" (click)="quitarFranja(c)">Quitar franja</button> }
-              <button type="button" class="btn-link" (click)="franja.set(null)">Cancelar</button>
+            <div class="grid gap-3 sm:grid-cols-3">
+              <div class="field"><label for="f-tit">Título</label><textarea class="input py-2" id="f-tit" name="titulo" rows="2" maxlength="40" [(ngModel)]="datos.titulo" placeholder="Combos de la casa"></textarea></div>
+              <div class="field"><label for="f-fra">Frase</label><textarea class="input py-2" id="f-fra" name="frase" rows="2" maxlength="80" [(ngModel)]="datos.frase"></textarea></div>
+              <div class="field"><label for="f-not">Nota escrita a mano</label><textarea class="input py-2" id="f-not" name="nota" rows="2" maxlength="32" [(ngModel)]="datos.nota" placeholder="Listos para disfrutar"></textarea></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button class="btn btn-dark min-h-12 max-sm:flex-1" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar franja' }}</button>
+              @if (c.bannerActivo) { <button type="button" class="btn min-h-12" (click)="quitarFranja(c)">Quitar franja</button> }
+              <button type="button" class="btn-link !min-h-11 px-3" (click)="franja.set(null)">Cancelar</button>
             </div>
           </form>
         </div>
@@ -85,9 +159,18 @@ export class CategoriasComponent implements OnInit {
   private readonly api = inject(AdminService);
   private readonly auth = inject(AuthService);
   readonly links = ADMIN_LINKS;
+  readonly escritorio = escritorio();
+  readonly relleno = relleno;
+  readonly filas = filas;
 
   readonly empresa = computed(() => this.auth.usuario()?.empresaNombre ?? 'Panel del negocio');
   readonly categorias = signal<Categoria[]>([]);
+  /** La que se está editando; en computador siempre hay una. */
+  readonly elegido = signal<number | null>(null);
+  readonly actual = computed(() => this.categorias().find(c => c.id === this.elegido()) ?? (this.escritorio() ? this.categorias()[0] : undefined));
+  readonly opciones = computed(() => this.categorias().map(c => ({id: c.id, nombre: c.nombre, cuenta: c.productos})));
+  /** La foto de un producto de cada categoría: así se ven sin tener foto propia. */
+  readonly fotos = signal<ReadonlyMap<number, string>>(new Map());
   readonly cargando = signal(true);
   readonly error = signal('');
   readonly aviso = signal('');
@@ -101,6 +184,15 @@ export class CategoriasComponent implements OnInit {
   private fotoFranja: File | null = null;
 
   ngOnInit(): void {
+    this.api.todosLosProductos().subscribe({next: p => this.fotos.set(fotoPorCategoria(p)), error: () => undefined});
+    this.cargar();
+  }
+
+  foto(c: Categoria): string | null {
+    return c.imagenUrl ?? this.fotos().get(c.id) ?? null;
+  }
+
+  private cargar(): void {
     this.api.categorias().subscribe({
       next: c => {
         this.categorias.set(c);
@@ -120,6 +212,7 @@ export class CategoriasComponent implements OnInit {
       next: c => {
         this.categorias.update(l => [...l, c]);
         this.nueva = '';
+        if (this.escritorio()) this.elegido.set(c.id);
         this.avisar(`Categoría «${c.nombre}» agregada.`);
       },
       error: err => this.error.set(apiMessage(err))
@@ -145,9 +238,9 @@ export class CategoriasComponent implements OnInit {
     this.mover(e.previousIndex, e.currentIndex);
   }
 
-  /** Mover con el teclado: flechas arriba y abajo sobre el asa. */
+  /** Mover con el teclado: flechas sobre el asa. */
   teclado(e: KeyboardEvent, i: number): void {
-    const destino = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
+    const destino = /^Arrow(Up|Left)$/.test(e.key) ? i - 1 : /^Arrow(Down|Right)$/.test(e.key) ? i + 1 : -1;
     if (destino < 0 || destino >= this.categorias().length) return;
     e.preventDefault();
     this.mover(i, destino);
@@ -160,6 +253,7 @@ export class CategoriasComponent implements OnInit {
     this.api.eliminarCategoria(c.id).subscribe({
       next: () => {
         this.categorias.update(l => l.filter(x => x.id !== c.id));
+        this.elegido.set(null);
         this.avisar(`Categoría «${c.nombre}» eliminada.`);
       },
       error: err => this.error.set(apiMessage(err))
@@ -172,6 +266,7 @@ export class CategoriasComponent implements OnInit {
     this.previaFranja.set('');
     this.error.set('');
     this.errorFranja.set('');
+    if (!this.escritorio()) this.elegido.set(null);
     this.franja.set(c);
   }
 
@@ -202,7 +297,7 @@ export class CategoriasComponent implements OnInit {
         this.guardando.set(false);
         this.franja.set(null);
         this.avisar(`«${c.nombre}» sale como franja en el inicio.`);
-        this.ngOnInit();
+        this.cargar();
       },
       error: err => {
         this.guardando.set(false);

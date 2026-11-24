@@ -1,3 +1,5 @@
+@use './styles/vitrina';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -18,23 +20,23 @@ body {
 
   .page-title { @apply font-display text-3xl font-semibold leading-tight tracking-tight sm:text-[34px]; }
 
-  .card { @apply rounded-2xl border border-line bg-white; }
+  .card { @apply rounded-2xl border border-line bg-white text-ink shadow-[inset_0_1px_0_#fff,0_14px_28px_-18px_rgba(60,40,10,.35)]; }
 
   .field { @apply grid content-start gap-1.5; }
   .field > label { @apply text-sm font-semibold text-ink-soft; }
   .input {
-    @apply min-h-11 w-full rounded-[10px] border border-line-strong bg-white px-3.5 text-[15px] text-ink transition;
+    @apply min-h-11 w-full rounded-xl border border-line-strong bg-white px-3.5 text-base text-ink transition;
     @apply placeholder:text-faint focus:border-ink focus:outline-none focus:ring-[3px] focus:ring-[#8E5F18]/15;
   }
   .hint { @apply text-[13px] text-muted; }
   .err { @apply text-[13px] font-medium text-danger; }
 
   .btn {
-    @apply inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-line-strong;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line-strong;
     @apply bg-white px-4 font-semibold text-ink no-underline transition hover:bg-wash disabled:cursor-not-allowed disabled:opacity-45;
     @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E5F18];
   }
-  .btn-dark { @apply border-ink bg-ink text-white hover:bg-ink-hover; }
+  .btn-dark { @apply border-ink bg-ink text-white shadow-[inset_0_1px_0_rgba(224,164,58,.55),0_8px_16px_-8px_rgba(28,24,20,.6)] hover:bg-ink-hover; }
   .btn-link { @apply min-h-0 border-0 bg-transparent p-0 font-semibold text-muted underline underline-offset-[3px] hover:bg-transparent hover:text-ink; }
 
   .alert-error { @apply rounded-[10px] border border-danger/20 bg-danger-soft px-3.5 py-2.5 text-sm text-danger-ink; }
@@ -54,7 +56,7 @@ body {
     @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E5F18];
   }
 
-  .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold; }
+  .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-[13px] font-semibold; }
 }
 
 /*

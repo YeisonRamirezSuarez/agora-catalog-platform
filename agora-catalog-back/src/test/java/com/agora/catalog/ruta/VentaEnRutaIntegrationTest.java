@@ -195,6 +195,10 @@ class VentaEnRutaIntegrationTest {
                 .andExpect(jsonPath("$.tiendaNombre").value("Tienda Don Pedro"))
                 .andExpect(jsonPath("$.items", hasSize(3)))
                 .andExpect(jsonPath("$.items[0].subtotal").value(27000))
+                // El comprobante nombra también la presentación principal, que se guarda en null.
+                .andExpect(jsonPath("$.items[0].presentacion").isEmpty())
+                .andExpect(jsonPath("$.items[0].etiqueta").value("Libra"))
+                .andExpect(jsonPath("$.items[2].etiqueta").value("Media libra"))
                 .andExpect(jsonPath("$.items[1].precioSugerido").value(5000))
                 .andExpect(jsonPath("$.items[1].precioUnitario").value(4500))
                 // 1,5 × 18.000 + 4 × 4.500 + 2 × 9.000
@@ -289,6 +293,7 @@ class VentaEnRutaIntegrationTest {
                 .andExpect(jsonPath("$.numero").value(numero))
                 .andExpect(jsonPath("$.tiendaNombre").value("Tienda La 14"))
                 .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[1].etiqueta").value("Libra"))
                 // 1 × 5.000 + 1,5 × 18.000
                 .andExpect(jsonPath("$.total").value(32000))
                 .andExpect(jsonPath("$.notas").value("Se corrigió con la tienda"))

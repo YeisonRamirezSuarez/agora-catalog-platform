@@ -2,6 +2,7 @@ import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {map, Observable, of, shareReplay, tap} from 'rxjs';
 
+import {SesionUsuario} from '@app/core/interfaces/sesion.interface';
 import {AuthService} from './auth.service';
 
 /** Lo que el menú del panel muestra del negocio: nombre, logo y su link público. */
@@ -24,7 +25,7 @@ export class NegocioService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private cargadoPara: number | null = null;
-  private modulosPara: number | null = null;
+  private modulosPara: SesionUsuario | null = null;
   private modulos$: Observable<Set<Modulo>> | null = null;
   readonly negocio = signal<Negocio | null>(null);
   /** null mientras se piden: el menú no muestra los enlaces de módulos hasta saberlo. */
@@ -44,13 +45,17 @@ export class NegocioService {
     });
   }
 
-  /** Los módulos encendidos del negocio; se piden una vez por usuario (los guards esperan este). */
+  /**
+   * Los módulos encendidos del negocio (los guards esperan este). Se vuelven a pedir cuando cambia la
+   * sesión (al entrar o al renovarse el token): el super admin pudo encender uno mientras tanto.
+   */
   cargarModulos(): Observable<Set<Modulo>> {
     const u = this.auth.usuario();
     if (u?.rol !== 'ADMIN_EMPRESA') return of(new Set<Modulo>());
-    if (u.id !== this.modulosPara || !this.modulos$) {
-      this.modulosPara = u.id;
-      this.modulos.set(null);
+    if (u !== this.modulosPara || !this.modulos$) {
+      // Con el mismo usuario el menú sigue como estaba mientras llega la respuesta.
+      if (u.id !== this.modulosPara?.id) this.modulos.set(null);
+      this.modulosPara = u;
       this.modulos$ = this.http.get<Modulo[]>('/admin/modulos').pipe(
         map(lista => new Set(lista)),
         tap({

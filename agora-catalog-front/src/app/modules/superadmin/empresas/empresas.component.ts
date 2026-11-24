@@ -4,8 +4,10 @@ import {RouterLink} from '@angular/router';
 import {switchMap} from 'rxjs';
 
 import {apiMessage} from '@app/core/services/auth.service';
+import {MarcaAguaComponent} from '@app/shared/components/vitrina/marca-agua.component';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
 import {CorreoService} from '../correo/correo.service';
+import {escritorio} from '@app/shared/utils/escritorio';
 import {SUPERADMIN_LINKS} from '../superadmin-links';
 import {AdminCreado, Administrador, Empresa, EmpresasService, ModuloEmpresa} from './empresas.service';
 
@@ -16,25 +18,26 @@ interface Credenciales extends AdminCreado {
 
 @Component({
   selector: 'app-empresas',
-  imports: [PanelShellComponent, ReactiveFormsModule, RouterLink],
+  imports: [PanelShellComponent, MarcaAguaComponent, ReactiveFormsModule, RouterLink],
   template: `
-    <app-panel-shell subtitle="Super admin" [links]="links">
-      <header class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 class="page-title">Empresas</h1>
-          <p class="mt-1 text-muted">{{ resumen() }}</p>
-        </div>
+    <app-panel-shell vitrina [ancho]="escritorio()" subtitle="Super admin" [links]="links">
+      <div [class.puesto]="escritorio()">
+      <aside [class.mando]="escritorio()" aria-label="Empresas">
+        <h1 class="page-title text-white">Empresas</h1>
+        <p class="mt-1 text-night-muted">{{ resumen() }}</p>
         @if (!formAbierto()) {
-          <button type="button" class="btn btn-dark" (click)="abrirNueva()">+ Nueva empresa</button>
+          <button type="button" class="btn btn-luz mt-5 min-h-14 w-full rounded-xl text-lg" (click)="abrirNueva()">+ Nueva empresa</button>
         }
-      </header>
+        <p class="mt-5 hidden text-[15px] text-night-muted lg:block">Al desactivar una empresa, su catálogo deja de verse y sus administradores pierden el acceso en menos de 15 minutos.</p>
+      </aside>
+      <div [class]="escritorio() ? 'mesa pt-2' : 'papel mt-4'">
 
       @if (error()) {
         <p class="alert-error mt-6" role="alert">{{ error() }}</p>
       }
 
       @if (credenciales(); as c) {
-        <section class="card mt-6 grid gap-3 border-ok/30 p-5" aria-live="polite">
+        <section class="my-4 grid gap-3 rounded-2xl bg-ok-soft p-5" aria-live="polite">
           <h2 class="text-lg font-semibold">{{ c.titulo }}</h2>
           @if (c.correoEnviado) {
             <p class="alert-ok">Le enviamos estos datos a {{ c.email }}.</p>
@@ -56,7 +59,7 @@ interface Credenciales extends AdminCreado {
       }
 
       @if (editando(); as e) {
-        <form [formGroup]="editForm" (ngSubmit)="guardarEdicion(e)" novalidate class="card mt-6 grid gap-5 p-5 sm:p-6">
+        <form [formGroup]="editForm" (ngSubmit)="guardarEdicion(e)" novalidate class="my-4 rounded-2xl bg-[#F6F2EA] grid gap-5 p-5 sm:p-6">
           <h2 class="text-lg font-semibold">Editar {{ e.nombre }}</h2>
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="field">
@@ -77,7 +80,7 @@ interface Credenciales extends AdminCreado {
       }
 
       @if (formAbierto()) {
-        <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="card mt-6 grid gap-5 p-5 sm:p-6">
+        <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="my-4 rounded-2xl bg-[#F6F2EA] grid gap-5 p-5 sm:p-6">
           <h2 class="text-lg font-semibold">{{ empresaParaAdmin() ? 'Administrador de ' + empresaParaAdmin()!.nombre : 'Nueva empresa' }}</h2>
           @if (!empresaParaAdmin()) {
             <div class="grid gap-4 sm:grid-cols-2">
@@ -119,8 +122,8 @@ interface Credenciales extends AdminCreado {
         </form>
       }
 
-      <div class="card mt-6 overflow-x-auto">
-        <table class="table min-w-[760px]">
+      <div class="mt-2">
+        <table class="table tabla-fichas amplia">
           <thead>
             <tr><th>Empresa</th><th>Link público</th><th class="text-right">Productos</th><th>Administradores</th><th>Activa</th></tr>
           </thead>
@@ -128,40 +131,43 @@ interface Credenciales extends AdminCreado {
             @for (e of empresas(); track e.id) {
               <tr>
                 <td>
-                  <span class="font-semibold">{{ e.nombre }}</span>
-                  <button type="button" class="btn-link ml-2 text-xs" (click)="abrirEdicion(e)">Editar</button>
-                  <button type="button" class="btn-link ml-2 text-xs" (click)="abrirModulos(e)">Módulos</button>
+                  <span class="block font-display text-2xl font-semibold leading-tight">{{ e.nombre }}</span>
+                  <span class="flex gap-4">
+                    <button type="button" class="btn-link" (click)="abrirEdicion(e)">Editar</button>
+                    <button type="button" class="btn-link" (click)="abrirModulos(e)">Módulos</button>
+                  </span>
                 </td>
-                <td><a class="text-muted underline-offset-2 hover:text-ink" [href]="e.linkPublico" target="_blank" rel="noopener">{{ e.linkPublico }}</a></td>
-                <td class="text-right tabular-nums">{{ e.productos }}</td>
+                <td><a class="inline-flex min-h-11 items-center text-muted underline-offset-2 hover:text-ink" [href]="e.linkPublico" target="_blank" rel="noopener">{{ e.linkPublico }}</a></td>
+                <td class="tabular-nums lg:text-right"><span class="lg:hidden">Productos: </span>{{ e.productos }}</td>
                 <td>
                   <ul class="grid gap-1.5">
                     @for (a of e.administradores; track a.id) {
-                      <li class="flex flex-wrap items-center gap-2">
+                      <li class="flex flex-wrap items-center gap-x-4">
                         <span [class.text-faint]="!a.activo" [class.line-through]="!a.activo">{{ a.email }}</span>
                         @if (a.debeCambiarPassword && a.activo) {
                           <span class="badge bg-warn-soft text-warn-ink">Contraseña temporal</span>
                         }
-                        <button type="button" class="btn-link text-xs" (click)="toggleAdmin(a)">
+                        <button type="button" class="btn-link" (click)="toggleAdmin(a)">
                           {{ a.activo ? 'Desactivar' : 'Activar' }}
                         </button>
                         @if (porRestablecer() === a.id) {
-                          <span class="inline-flex flex-wrap items-center gap-2 text-xs">
+                          <span class="inline-flex flex-wrap items-center gap-x-4">
                             ¿Cambiarle la contraseña? Se cierran sus sesiones.
-                            <button type="button" class="btn-link text-xs text-danger" (click)="restablecer(a, e)">Sí, cambiar</button>
-                            <button type="button" class="btn-link text-xs" (click)="porRestablecer.set(null)">No</button>
+                            <button type="button" class="btn-link text-danger" (click)="restablecer(a, e)">Sí, cambiar</button>
+                            <button type="button" class="btn-link" (click)="porRestablecer.set(null)">No</button>
                           </span>
                         } @else if (a.activo) {
-                          <button type="button" class="btn-link text-xs" (click)="porRestablecer.set(a.id)">Nueva contraseña</button>
+                          <button type="button" class="btn-link" (click)="porRestablecer.set(a.id)">Nueva contraseña</button>
                         }
                       </li>
                     } @empty {
                       <li class="text-faint">Sin administrador</li>
                     }
                   </ul>
-                  <button type="button" class="btn-link mt-1.5 text-xs" (click)="abrirAdmin(e)">+ Agregar administrador</button>
+                  <button type="button" class="btn-link" (click)="abrirAdmin(e)">+ Agregar administrador</button>
                 </td>
                 <td>
+                  <span class="mr-3 lg:hidden">Activa</span>
                   <input type="checkbox" class="switch" role="switch" [checked]="e.activa"
                          [attr.aria-label]="e.nombre + ' activa'" (change)="toggleEmpresa(e, $event)">
                 </td>
@@ -172,9 +178,12 @@ interface Credenciales extends AdminCreado {
           </tbody>
         </table>
       </div>
-      <p class="hint mt-3">
-        Al desactivar una empresa, su catálogo deja de estar disponible y sus administradores pierden el acceso en menos de 15 minutos.
+      @if (empresas().length < 4 && escritorio()) { <app-marca-agua class="py-16" icono="calle" texto="Cada empresa abre su tienda" /> }
+      <p class="hint mt-3 lg:hidden">
+        Al desactivar una empresa, su catálogo deja de verse y sus administradores pierden el acceso en menos de 15 minutos.
       </p>
+      </div>
+      </div>
 
       @if (modulosDe(); as e) {
         <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-start sm:p-4 sm:pt-[8vh]" (click)="$event.target === $event.currentTarget ? modulosDe.set(null) : null">
@@ -217,6 +226,7 @@ export class EmpresasComponent implements OnInit {
   private readonly api = inject(EmpresasService);
   private readonly correo = inject(CorreoService);
   readonly links = SUPERADMIN_LINKS;
+  readonly escritorio = escritorio();
   readonly correoActivo = signal(false);
 
   readonly empresas = signal<Empresa[]>([]);

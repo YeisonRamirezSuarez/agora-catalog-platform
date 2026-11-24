@@ -65,21 +65,27 @@ public class TableroRepository {
 
     public List<PedidoDia> pedidos(long empresaId, OffsetDateTime desde, OffsetDateTime hasta) {
         return jdbc.query("""
-                SELECT p.id, p.numero, p.tienda_nombre, c.nombre AS carro_nombre, p.total, p.estado, p.created_at
+                SELECT p.id, p.numero, p.tienda_nombre, c.nombre AS carro_nombre, p.total, p.estado, p.created_at,
+                       (SELECT m.ruta_id FROM main.carro_movimiento m
+                         WHERE m.empresa_id = p.empresa_id AND m.pedido_tienda_id = p.id ORDER BY m.id LIMIT 1) AS ruta_id
                   FROM main.pedido_tienda p JOIN main.carro c ON c.id = p.carro_id
                  WHERE p.empresa_id = :empresa AND p.created_at >= :desde AND p.created_at < :hasta
                  ORDER BY p.created_at DESC, p.id DESC
                 """, dia(empresaId, desde, hasta, null), (rs, i) -> new PedidoDia(rs.getLong("id"), rs.getInt("numero"),
                 rs.getString("tienda_nombre"), rs.getString("carro_nombre"), rs.getLong("total"), rs.getString("estado"),
-                rs.getObject("created_at", OffsetDateTime.class)));
+                rs.getObject("created_at", OffsetDateTime.class), rs.getObject("ruta_id", Long.class)));
     }
 
     public List<ProductoVendido> productos(long empresaId, OffsetDateTime desde, OffsetDateTime hasta, int limite) {
         return jdbc.query("""
                 SELECT max(i.producto_nombre) AS nombre, min(i.presentacion) AS presentacion, max(i.unidad_venta) AS unidad_venta,
-                       sum(i.cantidad) AS cantidad, sum(i.subtotal) AS total
+                       sum(i.cantidad) AS cantidad, sum(i.subtotal) AS total,
+                       -- Sin foto propia, la de otra presentación del mismo producto.
+                       COALESCE(max(pr.imagen_thumb_url), (SELECT max(o.imagen_thumb_url) FROM main.producto o
+                         WHERE o.empresa_id = :empresa AND lower(o.nombre) = lower(max(i.producto_nombre)))) AS imagen_thumb_url
                   FROM main.pedido_tienda_item i
                   JOIN main.pedido_tienda p ON p.id = i.pedido_tienda_id AND p.empresa_id = i.empresa_id
+                  LEFT JOIN main.producto pr ON pr.id = i.producto_id AND pr.empresa_id = i.empresa_id
                  WHERE p.empresa_id = :empresa AND p.estado = 'CONFIRMADO'
                    AND p.created_at >= :desde AND p.created_at < :hasta
                  GROUP BY COALESCE(i.producto_id::text, i.producto_nombre), lower(COALESCE(i.presentacion, ''))
@@ -87,6 +93,6 @@ public class TableroRepository {
                  LIMIT :limite
                 """, dia(empresaId, desde, hasta, null).addValue("limite", limite), (rs, i) -> new ProductoVendido(
                 rs.getString("nombre"), rs.getString("presentacion"), rs.getString("unidad_venta"),
-                Cantidades.limpia(rs.getBigDecimal("cantidad")), rs.getLong("total")));
+                Cantidades.limpia(rs.getBigDecimal("cantidad")), rs.getLong("total"), rs.getString("imagen_thumb_url")));
     }
 }

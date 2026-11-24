@@ -1,11 +1,13 @@
+import {NgTemplateOutlet} from '@angular/common';
 import {Component, computed, inject, input, OnInit, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
 
 import {apiMessage, AuthService} from '@app/core/services/auth.service';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
+import {escritorio} from '@app/shared/utils/escritorio';
 import {prepararFoto} from '@app/shared/utils/foto';
-import {ADMIN_LINKS, AdminService, Categoria, Presentacion, Producto, ProductoForm, UNIDADES, UnidadVenta} from '../admin.service';
+import {ADMIN_LINKS, AdminService, Categoria, cop, Presentacion, Producto, ProductoForm, UNIDADES, UnidadVenta} from '../admin.service';
 
 /** Una fila de "Otras presentaciones". */
 const grupoPresentacion = (fb: FormBuilder, v?: Presentacion) => fb.group({
@@ -18,120 +20,156 @@ type GrupoPresentacion = ReturnType<typeof grupoPresentacion>;
 /** Crear o editar un producto, con su foto. */
 @Component({
   selector: 'app-producto-form',
-  imports: [PanelShellComponent, ReactiveFormsModule, RouterLink],
+  imports: [NgTemplateOutlet, PanelShellComponent, ReactiveFormsModule, RouterLink],
   template: `
-    <app-panel-shell [subtitle]="empresa()" [links]="links">
-      <header>
-        <a routerLink="/admin/productos" class="text-sm font-semibold text-muted no-underline hover:text-ink">← Productos</a>
-        <h1 class="page-title mt-1">{{ producto()?.nombre ?? (id() ? 'Producto' : 'Nuevo producto') }}</h1>
-      </header>
-
-      @if (error()) { <p class="alert-error mt-6" role="alert">{{ error() }}</p> }
-      @if (aviso()) { <p class="alert-ok mt-6" role="status">{{ aviso() }}</p> }
-
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section class="card grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
-          <div class="field">
-            <label for="p-codigo">Código</label>
-            <input class="input" id="p-codigo" formControlName="codigo" autocapitalize="characters" maxlength="40">
-            <p class="hint">Único en tu catálogo. Las fotos del ZIP se asignan por este código.</p>
-          </div>
-          <div class="field">
-            <label for="p-cat">Categoría</label>
-            <select class="input" id="p-cat" formControlName="categoriaId">
-              <option [ngValue]="null" disabled>Elige una categoría</option>
-              @for (c of categorias(); track c.id) { <option [ngValue]="c.id">{{ c.nombre }}</option> }
-            </select>
-            @if (!categorias().length) { <p class="hint">Primero crea una categoría en <a routerLink="/admin/categorias" class="underline">Categorías</a>.</p> }
-          </div>
-          <div class="field sm:col-span-2">
-            <label for="p-nombre">Nombre</label>
-            <input class="input" id="p-nombre" formControlName="nombre" maxlength="120">
-          </div>
-          <div class="field sm:col-span-2">
-            <label for="p-desc">Descripción</label>
-            <textarea class="input py-2.5" id="p-desc" formControlName="descripcion" rows="3" maxlength="500"></textarea>
-            <p class="hint">Se ve al tocar el producto en el catálogo.</p>
-          </div>
-          <div class="field">
-            <label for="p-pres">Presentación</label>
-            <input class="input" id="p-pres" formControlName="presentacion" placeholder="Ej.: Tajado x 250 g" maxlength="60">
-          </div>
-          <div class="field">
-            <label for="p-unidad">Se vende por</label>
-            <select class="input" id="p-unidad" formControlName="unidadVenta">
-              @for (u of unidades; track u.valor) { <option [value]="u.valor">{{ u.texto }}</option> }
-            </select>
-          </div>
-          <div class="field">
-            <label for="p-precio">Precio</label>
-            <input class="input" id="p-precio" formControlName="precio" inputmode="numeric" type="number" min="0" step="50">
-            <p class="hint">En pesos, sin puntos ni decimales.</p>
-          </div>
-          <fieldset class="grid gap-4 rounded-xl border border-line p-4 sm:col-span-2 sm:grid-cols-3">
-            <legend class="px-1 text-sm font-semibold">Oferta (opcional)</legend>
+    <app-panel-shell vitrina [ancho]="escritorio()" [subtitle]="empresa()" [links]="links">
+      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate [class.puesto]="escritorio()">
+        <ng-template #foto>
+          <section class="grid gap-3" aria-label="Foto">
+            <div class="foto-producto">
+              @if (vista()) { <img [src]="vista()" alt=""> }
+              @else { <span aria-hidden="true">{{ (form.value.nombre || 'A').charAt(0).toUpperCase() }}</span> }
+              @if (form.value.destacado) { <b class="chapa">Más vendido</b> }
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <label class="btn min-h-11 flex-1 cursor-pointer">
+                {{ vista() ? 'Cambiar foto' : 'Elegir foto' }}
+                <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" (change)="elegirFoto($event)">
+              </label>
+              @if (producto()?.imagenUrl && !archivo()) {
+                <button type="button" class="btn-link min-h-11" (click)="quitarFoto()">Quitar foto</button>
+              }
+            </div>
+            <p class="hint">JPG, PNG o WebP. Hasta 5 MB y 8000 px por lado.</p>
+          </section>
+        </ng-template>
+        <ng-template #avisos>
+          @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
+          @if (aviso()) { <p class="alert-ok" role="status">{{ aviso() }}</p> }
+        </ng-template>
+        <ng-template #borrar>
+          @if (id()) { <button type="button" class="btn-link min-h-11 justify-self-start text-danger" (click)="eliminar()">Eliminar producto</button> }
+        </ng-template>
+        <ng-template #basico>
+          <section class="grid content-start gap-4 sm:grid-cols-2" aria-labelledby="b-h">
+            <h2 id="b-h" class="font-display text-2xl font-semibold sm:col-span-2">El producto</h2>
+            <div class="field sm:col-span-2">
+              <label for="p-nombre">Nombre</label>
+              <input class="input min-h-12 text-lg font-semibold" id="p-nombre" formControlName="nombre" maxlength="120">
+            </div>
             <div class="field">
+              <label for="p-cat">Categoría</label>
+              <select class="input" id="p-cat" formControlName="categoriaId">
+                <option [ngValue]="null" disabled>Elige una categoría</option>
+                @for (c of categorias(); track c.id) { <option [ngValue]="c.id">{{ c.nombre }}</option> }
+              </select>
+              @if (!categorias().length) { <p class="hint">Primero crea una categoría en <a routerLink="/admin/categorias" class="underline">Categorías</a>.</p> }
+            </div>
+            <div class="field">
+              <label for="p-codigo">Código</label>
+              <input class="input" id="p-codigo" formControlName="codigo" autocapitalize="characters" maxlength="40">
+              <p class="hint">Único. Las fotos del ZIP se asignan por este código.</p>
+            </div>
+            <div class="field sm:col-span-2">
+              <label for="p-desc">Descripción</label>
+              <textarea class="input py-2.5" id="p-desc" formControlName="descripcion" rows="4" maxlength="500"></textarea>
+              <p class="hint">Se ve al tocar el producto en el catálogo.</p>
+            </div>
+            <div class="flex flex-wrap gap-x-8 gap-y-1 sm:col-span-2">
+              <label class="inline-flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" class="switch" role="switch" formControlName="disponible"> Disponible</label>
+              <label class="inline-flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" class="switch" role="switch" formControlName="destacado"> Marcar como «Más vendido»</label>
+            </div>
+          </section>
+        </ng-template>
+        <ng-template #precios>
+          <section class="grid min-w-0 grid-cols-2 content-start gap-4 2xl:grid-cols-3" aria-labelledby="v-h">
+            <h2 id="v-h" class="font-display text-2xl col-span-full font-semibold">Cómo se vende</h2>
+            <div class="field max-2xl:col-span-2">
+              <label for="p-pres">Presentación</label>
+              <input class="input" id="p-pres" formControlName="presentacion" placeholder="Ej.: Tajado x 250 g" maxlength="60">
+            </div>
+            <div class="field">
+              <label for="p-unidad">Se vende por</label>
+              <select class="input" id="p-unidad" formControlName="unidadVenta">
+                @for (u of unidades; track u.valor) { <option [value]="u.valor">{{ u.texto }}</option> }
+              </select>
+            </div>
+            <div class="field">
+              <label for="p-precio">Precio</label>
+              <input class="input font-bold" id="p-precio" formControlName="precio" inputmode="numeric" type="number" min="0" step="50" aria-describedby="h-precio">
+              <p class="hint" id="h-precio">En pesos, sin puntos.</p>
+            </div>
+          </section>
+          <fieldset class="grid min-w-0 grid-cols-2 content-start gap-4 2xl:grid-cols-3">
+            <legend class="mb-3 font-display text-2xl font-semibold">Oferta <span class="font-sans text-base font-normal text-muted">opcional</span></legend>
+            <div class="field max-2xl:col-span-2">
               <label for="p-oferta">Precio de oferta</label>
               <input class="input" id="p-oferta" formControlName="precioOferta" inputmode="numeric" type="number" min="0" step="50">
             </div>
             <div class="field">
               <label for="p-desde">Desde</label>
-              <input class="input" id="p-desde" type="date" formControlName="ofertaDesde">
+              <input class="input min-w-0 px-2" id="p-desde" type="date" formControlName="ofertaDesde">
             </div>
             <div class="field">
               <label for="p-hasta">Hasta</label>
-              <input class="input" id="p-hasta" type="date" formControlName="ofertaHasta">
+              <input class="input min-w-0 px-2" id="p-hasta" type="date" formControlName="ofertaHasta">
             </div>
-            <p class="hint sm:col-span-3">Sin fechas, la oferta queda activa hasta que borres el precio de oferta.</p>
+            <p class="hint col-span-full">Sin fechas, queda activa hasta que borres el precio de oferta.</p>
           </fieldset>
-          <fieldset class="grid gap-3 rounded-xl border border-line p-4 sm:col-span-2" formArrayName="presentaciones">
-            <legend class="px-1 text-sm font-semibold">Otras presentaciones (opcional)</legend>
-            <p class="hint">La de arriba es la principal. Agrega otras con su precio, por ejemplo «Media libra». Su oferta usa las mismas fechas.</p>
+          <fieldset class="grid content-start gap-3" formArrayName="presentaciones">
+            <legend class="mb-3 font-display text-2xl font-semibold">Otras presentaciones <span class="font-sans text-base font-normal text-muted">opcional</span></legend>
             @for (g of presentaciones.controls; track g; let i = $index) {
-              <div class="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_8rem_auto] sm:items-end" [formGroupName]="i">
+              <div class="grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_7.5rem_7.5rem_auto] sm:items-end sm:border-0 sm:pt-0" [formGroupName]="i">
                 <div class="field col-span-2 sm:col-span-1"><label [for]="'v-nom-' + i">Nombre</label>
                   <input class="input" [id]="'v-nom-' + i" formControlName="nombre" maxlength="60" placeholder="Media libra"></div>
                 <div class="field"><label [for]="'v-pre-' + i">Precio</label>
                   <input class="input" [id]="'v-pre-' + i" formControlName="precio" inputmode="numeric" type="number" min="0" step="50"></div>
                 <div class="field"><label [for]="'v-of-' + i">Oferta</label>
                   <input class="input" [id]="'v-of-' + i" formControlName="precioOferta" inputmode="numeric" type="number" min="0" step="50"></div>
-                <button type="button" class="btn col-span-2 justify-self-start sm:col-span-1" (click)="presentaciones.removeAt(i)"
+                <button type="button" class="btn-link col-span-2 min-h-11 justify-self-start sm:col-span-1" (click)="presentaciones.removeAt(i)"
                         [attr.aria-label]="'Quitar la presentación ' + (i + 1)">Quitar</button>
               </div>
             }
             @if (presentaciones.length < 6) {
-              <button type="button" class="btn justify-self-start" (click)="agregarPresentacion()">+ Agregar presentación</button>
+              <button type="button" class="btn min-h-11 justify-self-start" (click)="agregarPresentacion()">+ Agregar presentación</button>
             }
+            <p class="hint">Cada una con su precio, por ejemplo «Media libra». Su oferta usa las mismas fechas.</p>
           </fieldset>
-          <div class="flex flex-wrap gap-6 sm:col-span-2">
-            <label class="inline-flex items-center gap-3 font-semibold"><input type="checkbox" class="switch" role="switch" formControlName="disponible"> Disponible</label>
-            <label class="inline-flex items-center gap-3 font-semibold"><input type="checkbox" class="switch" role="switch" formControlName="destacado"> Marcar como «Más vendido»</label>
-          </div>
-        </section>
+        </ng-template>
 
-        <section class="card grid content-start gap-4 p-5">
-          <h2 class="text-lg font-semibold">Foto</h2>
-          @if (vista()) {
-            <img [src]="vista()" alt="" class="aspect-[4/3] w-full rounded-xl object-cover">
-          } @else {
-            <div class="grid aspect-[4/3] w-full place-items-center rounded-xl bg-wash text-sm text-faint">Sin foto</div>
-          }
-          <label class="btn cursor-pointer">
-            {{ vista() ? 'Cambiar foto' : 'Elegir foto' }}
-            <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" (change)="elegirFoto($event)">
-          </label>
-          <p class="hint">JPG, PNG o WebP. Hasta 5 MB y 8000 px por lado.</p>
-          @if (producto()?.imagenUrl && !archivo()) {
-            <button type="button" class="btn-link justify-self-start text-sm" (click)="quitarFoto()">Quitar foto</button>
-          }
-          <div class="mt-2 flex flex-wrap gap-2">
-            <a class="btn" routerLink="/admin/productos">Cancelar</a>
-            <button class="btn btn-dark" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : id() ? 'Guardar cambios' : 'Crear producto' }}</button>
+        @if (escritorio()) {
+          <aside class="mando" aria-label="Así queda">
+            <a routerLink="/admin/productos" class="link-noche -mt-2 inline-flex min-h-11 items-center self-start text-sm">← Productos</a>
+            <h1 class="mb-4 line-clamp-2 font-display text-[26px] font-semibold leading-tight text-white">{{ form.value.nombre || (id() ? 'Producto' : 'Nuevo producto') }}</h1>
+            <div class="cesta sola !mt-0 gap-3">
+              <ng-container [ngTemplateOutlet]="foto" />
+              <p class="mt-auto flex items-baseline justify-between gap-3 border-t border-line pt-3">
+                <span class="min-w-0 truncate text-muted">{{ form.value.presentacion || 'Precio' }}</span>
+                <span class="font-display text-3xl font-semibold">{{ cop(form.value.precio ?? 0) }}</span>
+              </p>
+              <ng-container [ngTemplateOutlet]="avisos" />
+              <button class="btn btn-dark min-h-14 w-full shrink-0 rounded-xl text-lg" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : id() ? 'Guardar cambios' : 'Crear producto' }}</button>
+              <a class="btn-link inline-flex min-h-11 shrink-0 items-center justify-center" routerLink="/admin/productos">Cancelar</a>
+            </div>
+          </aside>
+          <div class="mesa">
+            <div class="grid gap-x-14 gap-y-9 py-7 xl:grid-cols-2">
+              <div class="grid content-start gap-6"><ng-container [ngTemplateOutlet]="basico" /><ng-container [ngTemplateOutlet]="borrar" /></div>
+              <div class="grid content-start gap-9"><ng-container [ngTemplateOutlet]="precios" /></div>
+            </div>
           </div>
-          @if (id()) {
-            <button type="button" class="btn-link mt-2 justify-self-start text-sm text-danger" (click)="eliminar()">Eliminar producto</button>
-          }
-        </section>
+        } @else {
+          <a routerLink="/admin/productos" class="link-noche -mt-2 inline-flex min-h-11 items-center text-sm">← Productos</a>
+          <h1 class="page-title text-white">{{ producto()?.nombre ?? (id() ? 'Producto' : 'Nuevo producto') }}</h1>
+          <div class="papel mt-4"><ng-container [ngTemplateOutlet]="foto" /></div>
+          <div class="papel mt-3"><ng-container [ngTemplateOutlet]="basico" /></div>
+          <div class="papel mt-3 grid gap-7"><ng-container [ngTemplateOutlet]="precios" /><ng-container [ngTemplateOutlet]="borrar" /></div>
+          <div class="mt-3 empty:hidden"><ng-container [ngTemplateOutlet]="avisos" /></div>
+          <div class="pie-guardar">
+            <a class="btn btn-noche min-h-12" routerLink="/admin/productos">Cancelar</a>
+            <button class="btn btn-dark min-h-12 flex-1" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : id() ? 'Guardar cambios' : 'Crear producto' }}</button>
+          </div>
+        }
       </form>
     </app-panel-shell>
   `
@@ -142,6 +180,8 @@ export class ProductoFormComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   readonly links = ADMIN_LINKS;
+  readonly cop = cop;
+  readonly escritorio = escritorio();
   readonly unidades = UNIDADES;
   /** Parámetro de la ruta /admin/productos/:id (vacío al crear). */
   readonly id = input<string>();

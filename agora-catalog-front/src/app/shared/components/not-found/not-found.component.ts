@@ -1,18 +1,18 @@
 import {Component} from '@angular/core';
 
+import {EntradaComponent} from '@app/shared/components/vitrina/entrada.component';
+
 /** Ruta que no existe: marca de la plataforma y un mensaje corto. */
 @Component({
   selector: 'app-not-found',
+  imports: [EntradaComponent],
   template: `
-    <main class="grid min-h-dvh place-items-center bg-cream px-4 text-center">
-      <div class="flex max-w-sm flex-col items-center gap-6">
-        <img src="assets/images/brand/logo.svg" alt="Agorá Catalog" class="h-12 w-auto">
-        <div>
-          <h1 class="font-display text-3xl font-semibold text-ink">Esta página no existe</h1>
-          <p class="mt-2 text-cream-muted">Revisa el link que te compartieron o pídelo de nuevo al negocio.</p>
-        </div>
+    <app-entrada lema="Aquí no hay ninguna tienda.">
+      <div class="text-center">
+        <h1 class="font-display text-[34px] font-semibold leading-tight">Esta página no existe</h1>
+        <p class="mt-3 text-lg text-muted">Revisa el link que te compartieron o pídelo de nuevo al negocio.</p>
       </div>
-    </main>
+    </app-entrada>
   `
 })
 export class NotFoundComponent {

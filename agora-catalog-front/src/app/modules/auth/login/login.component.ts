@@ -4,17 +4,16 @@ import {Router} from '@angular/router';
 
 import {apiMessage, AuthService} from '@app/core/services/auth.service';
 import {PasswordToggleComponent} from '@app/shared/components/password-toggle/password-toggle.component';
+import {EntradaComponent} from '@app/shared/components/vitrina/entrada.component';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, PasswordToggleComponent],
+  imports: [EntradaComponent, ReactiveFormsModule, PasswordToggleComponent],
   template: `
-    <main class="panel-surface grid place-items-center px-4 py-6">
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate
-            class="card grid w-full max-w-[400px] gap-[18px] px-7 py-8 shadow-[0_1px_2px_rgba(28,24,20,.05),0_24px_48px_-32px_rgba(28,24,20,.35)]">
-        <img src="assets/images/brand/logo.svg" alt="Agorá Catalog" width="123" height="26">
+    <app-entrada>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-[18px]">
         <div>
-          <h1 class="page-title">Ingresa a tu panel</h1>
+          <h1 class="font-display text-[34px] font-semibold leading-tight">Ingresa a tu panel</h1>
           <p class="mt-1 text-muted">Administra tu catálogo, tus precios y tus ofertas.</p>
         </div>
 
@@ -38,9 +37,9 @@ import {PasswordToggleComponent} from '@app/shared/components/password-toggle/pa
           <p class="err" id="e-pass" aria-live="polite">{{ invalid('password') ? 'Escribe tu contraseña' : '' }}</p>
         </div>
 
-        <button class="btn btn-dark w-full" [disabled]="loading()">{{ loading() ? 'Ingresando…' : 'Ingresar' }}</button>
+        <button class="btn btn-dark min-h-14 w-full rounded-xl text-lg" [disabled]="loading()">{{ loading() ? 'Ingresando…' : 'Ingresar' }}</button>
       </form>
-    </main>
+    </app-entrada>
   `
 })
 export class LoginComponent {

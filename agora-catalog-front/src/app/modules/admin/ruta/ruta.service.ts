@@ -2,7 +2,8 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 
-import {Pagina, UnidadVenta} from '../admin.service';
+import {CuadroMosaico} from '@app/shared/components/vitrina/mosaico.component';
+import {cop, Pagina, UnidadVenta} from '../admin.service';
 
 /** Venta en ruta: carros con su stock, pedidos a tiendas y el tablero de rutas. */
 
@@ -22,10 +23,15 @@ export interface StockItem {
   codigo: string;
   nombre: string;
   presentacion: string | null;
+  /** El nombre para mostrar: la presentación principal llega con `presentacion` en null. */
+  etiqueta?: string | null;
   unidadVenta: UnidadVenta;
   cantidad: number;
   precio: number;
   imagenThumbUrl: string | null;
+  /** Al editar un pedido, un producto que ya no está en el carro llega sin categoría. */
+  categoriaId?: number;
+  categoria?: string;
 }
 
 export interface CarroDetalle extends Carro {
@@ -98,6 +104,8 @@ export interface ItemPedido {
   productoId: number | null;
   productoNombre: string;
   presentacion: string | null;
+  /** El nombre para mostrar, también si es la presentación principal. null en pedidos viejos. */
+  etiqueta?: string | null;
   unidadVenta: UnidadVenta;
   cantidad: number;
   precioSugerido: number;
@@ -135,6 +143,25 @@ export function abrevUnidad(unidad: UnidadVenta, presentacion: string | null): s
   return {UNIDAD: 'und', LIBRA: 'lb', KILO: 'kg', GRAMOS: 'g', PAQUETE: 'paq', CAJA: 'caja'}[unidad];
 }
 
+/** Los productos de una categoría, para una repisa. */
+export interface Repisa<T> {
+  id: number;
+  nombre: string;
+  items: T[];
+}
+
+/** Agrupa por categoría respetando el orden en que llegan. */
+export function repisas(stock: StockItem[]): Repisa<StockItem>[] {
+  const grupos = new Map<number, Repisa<StockItem>>();
+  for (const s of stock) {
+    const id = s.categoriaId ?? -1;
+    const g = grupos.get(id) ?? {id, nombre: s.categoria ?? 'Otros', items: []};
+    g.items.push(s);
+    grupos.set(id, g);
+  }
+  return [...grupos.values()];
+}
+
 /** 3:30 p. m. */
 export function hora(iso: string): string {
   return new Date(iso).toLocaleTimeString('es-CO', {hour: 'numeric', minute: '2-digit'});
@@ -169,6 +196,7 @@ export interface ProductoVendido {
   unidadVenta: UnidadVenta;
   cantidad: number;
   total: number;
+  imagenThumbUrl: string | null;
 }
 
 export interface PedidoDia {
@@ -179,6 +207,16 @@ export interface PedidoDia {
   total: number;
   estado: 'CONFIRMADO' | 'ANULADO';
   createdAt: string;
+  /** null: el pedido no quedó en ninguna ruta. */
+  rutaId: number | null;
+}
+
+/** Lo más vendido, para el mosaico de fotos. */
+export function cuadrosVendidos(productos: ProductoVendido[]): CuadroMosaico[] {
+  return productos.map((p, i) => ({
+    id: i, titulo: p.nombre, foto: p.imagenThumbUrl, valor: cop(p.total),
+    detalle: `${cantidad(p.cantidad)} ${abrevUnidad(p.unidadVenta, p.presentacion)}` + (p.presentacion ? ` · ${p.presentacion}` : '')
+  }));
 }
 
 /** Cómo le fue a la venta en ruta un día (GET /admin/tablero-ruta). */
@@ -191,19 +229,43 @@ export interface Tablero {
   pedidosDia: PedidoDia[];
 }
 
-/** El comprobante en texto, listo para WhatsApp. */
+/** Los signos con los que WhatsApp da formato no pueden venir en un nombre: dañarían las negrillas. */
+function sinFormato(texto: string): string {
+  return texto.replace(/[*_~`]/g, '').trim();
+}
+
+/** Las líneas de un pedido juntas por producto: cada nombre una vez, con las presentaciones que se llevó. */
+export function productosDe(p: Pedido): {nombre: string; items: ItemPedido[]}[] {
+  const grupos = new Map<string, {nombre: string; items: ItemPedido[]}>();
+  for (const i of p.items) {
+    const clave = i.productoNombre.trim().toLowerCase();
+    if (!grupos.has(clave)) grupos.set(clave, {nombre: i.productoNombre, items: []});
+    grupos.get(clave)!.items.push(i);
+  }
+  return [...grupos.values()];
+}
+
+/**
+ * El comprobante en texto, listo para WhatsApp: cada producto una vez y debajo lo que se llevó de él,
+ * con su presentación, cantidad, precio y subtotal. Sin emojis: en algunos equipos WhatsApp los daña.
+ */
 export function textoComprobante(p: Pedido, negocio: string, cop: (n: number) => string): string {
-  const lineas = p.items.map(i => `• ${cantidad(i.cantidad)} ${abrevUnidad(i.unidadVenta, i.presentacion)} ${i.productoNombre}`
-    + (i.presentacion ? ` (${i.presentacion})` : '') + ` — ${cop(i.subtotal)}`);
+  const linea = (i: ItemPedido) => {
+    const etiqueta = sinFormato(i.etiqueta ?? i.presentacion ?? '');
+    return '• ' + (etiqueta ? etiqueta + ': ' : '')
+      + `${cantidad(i.cantidad)} ${abrevUnidad(i.unidadVenta, i.presentacion)} × ${cop(i.precioUnitario)} = *${cop(i.subtotal)}*`;
+  };
   return [
-    `*${negocio}*`,
+    `*${sinFormato(negocio)}*`,
     `Comprobante de entrega ${numeroPedido(p.numero)}` + (p.editadoAt ? ' (corregido)' : ''),
-    `${p.tiendaNombre} · ${fechaHora(p.createdAt)}`,
     '',
-    ...lineas,
-    '',
-    `*Total: ${cop(p.total)}*`,
-    ...(p.notas ? ['', `Notas: ${p.notas}`] : [])
+    `Tienda: *${sinFormato(p.tiendaNombre)}*`,
+    `Fecha: ${fechaHora(p.createdAt)}`,
+    '──────────',
+    productosDe(p).map(g => [`*${sinFormato(g.nombre)}*`, ...g.items.map(linea)].join('\n')).join('\n\n'),
+    '──────────',
+    `*TOTAL: ${cop(p.total)}*`,
+    ...(p.notas ? ['', `Notas: ${sinFormato(p.notas)}`] : [])
   ].join('\n');
 }
 

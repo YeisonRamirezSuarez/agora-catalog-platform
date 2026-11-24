@@ -43,7 +43,9 @@ public final class TableroDtos {
             String presentacion,
             String unidadVenta,
             BigDecimal cantidad,
-            long total
+            long total,
+            /* La foto que tiene hoy el producto u otra de sus presentaciones; null si no hay. */
+            String imagenThumbUrl
     ) {
     }
 
@@ -54,7 +56,9 @@ public final class TableroDtos {
             String carroNombre,
             long total,
             String estado,
-            OffsetDateTime createdAt
+            OffsetDateTime createdAt,
+            /* La ruta en la que se hizo; null si el pedido no movió el stock de ninguna. */
+            Long rutaId
     ) {
     }
 }

@@ -1,11 +1,15 @@
 import {Component, computed, inject, OnInit, signal} from '@angular/core';
+import {NgTemplateOutlet} from '@angular/common';
 import {CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray} from '@angular/cdk/drag-drop';
 import {FormsModule} from '@angular/forms';
 
 import {apiMessage, AuthService} from '@app/core/services/auth.service';
+import {MarcaAguaComponent} from '@app/shared/components/vitrina/marca-agua.component';
+import {filas, relleno} from '@app/shared/components/vitrina/mosaico.component';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
+import {escritorio} from '@app/shared/utils/escritorio';
 import {prepararFoto} from '@app/shared/utils/foto';
-import {ADMIN_LINKS, AdminService, Coleccion, Producto} from '../admin.service';
+import {ADMIN_LINKS, AdminService, fotoPorCategoria, Coleccion, Producto} from '../admin.service';
 
 const MAXIMO = 6;
 
@@ -23,85 +27,165 @@ const sinTildes = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-�
 /** Colecciones de «¿Cuál es el plan?»: textos de la sección, orden, productos y foto de cada plan. */
 @Component({
   selector: 'app-colecciones',
-  imports: [PanelShellComponent, FormsModule, CdkDropList, CdkDrag, CdkDragHandle],
+  imports: [MarcaAguaComponent, PanelShellComponent, FormsModule, NgTemplateOutlet, CdkDropList, CdkDrag, CdkDragHandle],
   template: `
-    <app-panel-shell [subtitle]="empresa()" [links]="links">
-      <header class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 class="page-title">Colecciones</h1>
-          <p class="mt-1 max-w-2xl text-muted">Los planes de la sección «{{ seccion.titulo || '¿Cuál es el plan?' }}» del inicio: cada uno abre el catálogo con sus productos. Hasta {{ maximo }}.</p>
+    <app-panel-shell vitrina [ancho]="escritorio()" [subtitle]="empresa()" [links]="links">
+      @if (escritorio()) {
+        <div class="puesto">
+          <aside class="mando" [attr.aria-label]="borrador() ? 'Colección' : 'Textos de la sección'">
+            <h1 class="font-display text-[26px] font-semibold leading-tight text-white">{{ !borrador() ? 'Colecciones' : borrador()!.id ? 'Editar colección' : 'Nueva colección' }}</h1>
+            <p class="ayuda mt-1 text-sm text-night-muted">{{ borrador() ? 'Elige sus productos en la mesa.' : 'Los planes del inicio de tu catálogo. Hasta ' + maximo + '.' }}</p>
+            <section class="cesta sola">
+              @if (borrador(); as b) { <ng-container [ngTemplateOutlet]="ficha" [ngTemplateOutletContext]="{$implicit: b}" /> }
+              @else { <ng-container [ngTemplateOutlet]="textos" /> }
+            </section>
+          </aside>
+          <div class="mesa llena">
+            <div class="sticky top-0 z-10 -mx-6 bg-white px-6 py-5">
+              @if (borrador(); as b) { <ng-container [ngTemplateOutlet]="buscador" [ngTemplateOutletContext]="{$implicit: b}" /> }
+              @else { <ng-container [ngTemplateOutlet]="titular" /> }
+              <ng-container [ngTemplateOutlet]="avisos" />
+            </div>
+            @if (borrador(); as b) { <ng-container [ngTemplateOutlet]="selector" [ngTemplateOutletContext]="{$implicit: b}" /> }
+            @else { <ng-container [ngTemplateOutlet]="planes" /> }
+          </div>
         </div>
-        @if (colecciones().length < maximo && !borrador()) {
-          <button type="button" class="btn btn-dark" (click)="nueva()">+ Nueva colección</button>
-        }
-      </header>
-
-      @if (error()) { <p class="alert-error mt-6" role="alert">{{ error() }}</p> }
-      @if (aviso()) { <p class="alert-ok mt-6" role="status">{{ aviso() }}</p> }
-
-      <form class="card mt-6 grid gap-4 p-5 sm:grid-cols-3" (ngSubmit)="guardarSeccion()">
-        <h2 class="text-lg font-semibold sm:col-span-3">Textos de la sección</h2>
-        <div class="field"><label for="s-tit">Título</label><input class="input" id="s-tit" name="titulo" [(ngModel)]="seccion.titulo" maxlength="40"></div>
-        <div class="field"><label for="s-tex">Texto</label><input class="input" id="s-tex" name="texto" [(ngModel)]="seccion.texto" maxlength="80"></div>
-        <div class="field"><label for="s-not">Nota escrita a mano</label><textarea class="input py-2" id="s-not" name="nota" rows="2" [(ngModel)]="seccion.nota" maxlength="40" placeholder="Siempre queda bien."></textarea></div>
-        <div class="sm:col-span-3"><button class="btn">Guardar textos</button></div>
-      </form>
-
-      @if (borrador(); as b) {
-        <form class="card mt-6 grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_280px]" (ngSubmit)="guardar(b)">
-          <div class="grid content-start gap-4">
-            <h2 class="text-lg font-semibold">{{ b.id ? 'Editar colección' : 'Nueva colección' }}</h2>
-            <div class="field"><label for="k-nom">Nombre</label><input class="input" id="k-nom" name="nombre" [(ngModel)]="b.nombre" maxlength="40" placeholder="Una buena picada"></div>
-            <div class="field"><label for="k-des">Descripción</label><input class="input" id="k-des" name="descripcion" [(ngModel)]="b.descripcion" maxlength="80" placeholder="Para compartir con los amigos."></div>
-            <label class="inline-flex items-center gap-3 font-semibold"><input type="checkbox" class="switch" role="switch" name="visible" [(ngModel)]="b.visible"> Visible en el catálogo</label>
-            <div class="grid gap-2">
-              <p class="font-semibold">Productos <span class="font-normal text-muted">({{ b.productos.length }} elegidos)</span></p>
-              <input class="input" type="search" name="buscar" [(ngModel)]="buscar" placeholder="Buscar producto" aria-label="Buscar producto">
-              <ul class="max-h-[360px] overflow-y-auto rounded-xl border border-line">
-                @for (p of filtrados(); track p.id) {
-                  <li class="border-b border-line last:border-0">
-                    <label class="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-wash">
-                      <input type="checkbox" class="size-[18px] accent-[#1C1814]" [checked]="b.productos.includes(p.id)" (change)="alternar(b, p.id)">
-                      @if (p.imagenThumbUrl) { <img [src]="p.imagenThumbUrl" alt="" class="size-10 rounded-lg object-cover"> }
-                      @else { <span class="size-10 rounded-lg bg-wash"></span> }
-                      <span><b class="block text-sm">{{ p.nombre }}</b><span class="text-xs text-muted">{{ p.categoriaNombre }}</span></span>
-                    </label>
-                  </li>
-                } @empty { <li class="px-3 py-6 text-center text-sm text-muted">Ningún producto con esa búsqueda.</li> }
-              </ul>
-            </div>
-          </div>
-          <div class="grid content-start gap-3">
-            <p class="font-semibold">Foto</p>
-            @if (previa() || b.imagenUrl) { <img [src]="previa() || b.imagenUrl" alt="" class="aspect-[4/3] w-full rounded-xl object-cover"> }
-            @else { <div class="grid aspect-[4/3] w-full place-items-center rounded-xl bg-wash text-sm text-faint">Sin foto</div> }
-            <label class="btn cursor-pointer">{{ previa() || b.imagenUrl ? 'Cambiar foto' : 'Elegir foto' }}
-              <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" (change)="elegirFoto($event)"></label>
-            <div class="mt-2 flex flex-wrap gap-2">
-              <button class="btn btn-dark" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
-              <button type="button" class="btn" (click)="cerrar()">Cancelar</button>
-            </div>
-            @if (b.id) { <button type="button" class="btn-link mt-2 justify-self-start text-sm text-danger" (click)="eliminar(b)">Eliminar colección</button> }
-          </div>
-        </form>
+      } @else if (borrador(); as b) {
+        <h1 class="page-title text-white">{{ b.id ? 'Editar colección' : 'Nueva colección' }}</h1>
+        <ng-container [ngTemplateOutlet]="avisos" />
+        <section class="papel mt-4"><ng-container [ngTemplateOutlet]="ficha" [ngTemplateOutletContext]="{$implicit: b}" /></section>
+        <section class="papel mt-4">
+          <ng-container [ngTemplateOutlet]="buscador" [ngTemplateOutletContext]="{$implicit: b}" />
+          <div class="mt-4"><ng-container [ngTemplateOutlet]="selector" [ngTemplateOutletContext]="{$implicit: b}" /></div>
+        </section>
+        <div class="pie-guardar">
+          <button type="button" class="btn btn-noche min-h-12" (click)="cerrar()">Cancelar</button>
+          <button type="submit" form="k-form" class="btn min-h-12 flex-1" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+        </div>
+      } @else {
+        <h1 class="page-title text-white">Colecciones</h1>
+        <p class="mt-1 text-night-muted">Los planes del inicio de tu catálogo. Hasta {{ maximo }}.</p>
+        <ng-container [ngTemplateOutlet]="avisos" />
+        <section class="papel mt-4">
+          <ng-container [ngTemplateOutlet]="titular" />
+          <div class="mt-4"><ng-container [ngTemplateOutlet]="planes" /></div>
+        </section>
+        <details class="papel plegable mt-4"><summary>Textos de la sección</summary><div class="pt-3"><ng-container [ngTemplateOutlet]="textos" /></div></details>
       }
 
-      <ol class="card mt-6 divide-y divide-line" cdkDropList (cdkDropListDropped)="soltar($event)">
-        @for (k of colecciones(); track k.id) {
-          <li class="flex flex-wrap items-center gap-3 bg-white px-4 py-3" cdkDrag cdkDragLockAxis="y">
-            <button type="button" class="grid size-9 cursor-grab place-items-center rounded-lg text-faint hover:bg-wash" cdkDragHandle [attr.aria-label]="'Mover ' + k.nombre">⋮⋮</button>
-            @if (k.imagenUrl) { <img [src]="k.imagenUrl" alt="" class="size-14 rounded-lg object-cover"> } @else { <span class="size-14 rounded-lg bg-wash"></span> }
-            <div class="min-w-0 flex-1">
-              <b>{{ k.nombre }}</b>
-              <p class="text-sm text-muted">{{ k.productos.length === 1 ? '1 producto' : k.productos.length + ' productos' }}@if (!k.productos.length) { · no sale en el catálogo hasta que tenga productos}</p>
+      <ng-template #avisos>
+        @if (error()) { <p class="alert-error mt-3" role="alert">{{ error() }}</p> }
+        @if (aviso()) { <p class="alert-ok mt-3" role="status">{{ aviso() }}</p> }
+      </ng-template>
+
+      <!-- La sección como la ve el cliente en el inicio del catálogo. -->
+      <ng-template #titular>
+        <div class="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-1">
+          <div>
+            <h2 class="font-display text-3xl font-semibold">{{ seccion.titulo || '¿Cuál es el plan?' }}</h2>
+            @if (seccion.texto) { <p class="text-muted">{{ seccion.texto }}</p> }
+          </div>
+          @if (seccion.nota) { <p class="whitespace-pre-line font-hand text-3xl leading-none text-[#8E5F18]">{{ seccion.nota }}</p> }
+        </div>
+      </ng-template>
+
+      <ng-template #collage let-f>
+        <span class="collage" [class.dos]="f.length === 2 || f.length === 3" [class.una]="f.length === 1">@for (u of f; track $index) { <img [src]="u" alt="" loading="lazy"> }</span>
+      </ng-template>
+
+      <ng-template #planes>
+        <ol class="cuadros crece tres" [style.--a2]="relleno(colecciones().length, 2)" [style.--a3]="relleno(colecciones().length, 3)"
+            [style.--f2]="filas(colecciones().length, 2)" [style.--f3]="filas(colecciones().length, 3)"
+            cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped)="soltar($event)">
+          @for (k of colecciones(); track k.id; let i = $index) {
+            <li class="cuadro" cdkDrag [class.sin-foto]="!k.imagenUrl && !fotos(k.productos).length" [class.apagado]="!k.visible">
+              @if (k.imagenUrl) { <img [src]="k.imagenUrl" alt="" loading="lazy"> }
+              @else if (fotos(k.productos).length) { <ng-container [ngTemplateOutlet]="collage" [ngTemplateOutletContext]="{$implicit: fotos(k.productos)}" /> }
+              @else { <span class="inicial-cuadro" aria-hidden="true">{{ k.nombre.charAt(0) }}</span> }
+              <span class="rotulo-cuadro">
+                <span class="titulo-cuadro">{{ k.nombre }}</span>
+                @if (k.descripcion) { <span class="pie-cuadro">{{ k.descripcion }}</span> }
+                <span class="flex flex-wrap gap-2">
+                  <span class="chapa">{{ !k.productos.length ? 'Agrega productos' : k.productos.length === 1 ? '1 producto' : k.productos.length + ' productos' }}</span>
+                  @if (!k.visible) { <span class="chapa">Oculta</span> }
+                </span>
+              </span>
+              <button type="button" class="tocar" [attr.aria-label]="'Editar ' + k.nombre" (click)="editar(k)"></button>
+              <span class="numero-cuadro" aria-hidden="true">{{ i + 1 }}</span>
+              <button type="button" class="asa" cdkDragHandle [attr.aria-label]="'Mover ' + k.nombre">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>
+              </button>
+            </li>
+          }
+          @if (!cargando() && colecciones().length < maximo) {
+            <li class="cuadro-nuevo !p-0">
+              <button type="button" class="grid size-full min-h-[96px] place-content-center justify-items-center gap-2 p-3" (click)="nueva()">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span class="font-display text-xl font-semibold">Nueva colección</span>
+              </button>
+            </li>
+          }
+        </ol>
+      </ng-template>
+
+      <ng-template #textos>
+        <form class="flex min-h-0 flex-1 flex-col gap-3" (ngSubmit)="guardarSeccion()">
+          <p class="border-b border-line pb-2 font-display text-xl font-semibold max-lg:hidden">Textos de la sección</p>
+          <div class="field"><label for="s-tit">Título</label><input class="input" id="s-tit" name="titulo" [(ngModel)]="seccion.titulo" maxlength="40"></div>
+          <div class="field"><label for="s-tex">Texto</label><input class="input" id="s-tex" name="texto" [(ngModel)]="seccion.texto" maxlength="80"></div>
+          <div class="field"><label for="s-not">Nota escrita a mano</label><textarea class="input py-2" id="s-not" name="nota" rows="2" [(ngModel)]="seccion.nota" maxlength="40" placeholder="Siempre queda bien."></textarea></div>
+          @if (escritorio()) { <app-marca-agua icono="etiqueta" texto="Un plan junta productos para una ocasión" /> }
+          <button class="btn btn-dark mt-auto min-h-14 w-full shrink-0 rounded-xl text-lg">Guardar textos</button>
+        </form>
+      </ng-template>
+
+      <ng-template #ficha let-b>
+        <form id="k-form" class="flex min-h-0 flex-1 flex-col gap-3" (ngSubmit)="guardar(b)">
+          <label class="foto-plan">
+            @if (previa() || b.imagenUrl) { <img [src]="previa() || b.imagenUrl" alt=""> }
+            @else if (fotos(b.productos).length) { <ng-container [ngTemplateOutlet]="collage" [ngTemplateOutletContext]="{$implicit: fotos(b.productos)}" /> }
+            <span class="rotulo-cuadro"><span class="titulo-cuadro">{{ b.nombre || 'Tu plan' }}</span><span class="pie-cuadro">{{ b.descripcion }}</span></span>
+            <span class="chapa absolute right-3 top-3">{{ previa() || b.imagenUrl ? 'Cambiar foto' : 'Elegir foto' }}</span>
+            <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" (change)="elegirFoto($event)">
+          </label>
+          <div class="field"><label for="k-nom">Nombre</label><input class="input" id="k-nom" name="nombre" [(ngModel)]="b.nombre" maxlength="40" placeholder="Una buena picada"></div>
+          <div class="field"><label for="k-des">Descripción</label><input class="input" id="k-des" name="descripcion" [(ngModel)]="b.descripcion" maxlength="80" placeholder="Para compartir con los amigos."></div>
+          <label class="flex min-h-11 items-center justify-between gap-3 font-semibold">Visible en el catálogo <input type="checkbox" class="switch" role="switch" name="visible" [(ngModel)]="b.visible"></label>
+          <div class="mt-auto grid gap-1">
+            @if (escritorio()) { <button class="btn btn-dark min-h-14 w-full rounded-xl text-lg" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button> }
+            <div class="flex items-center justify-between">
+              @if (escritorio()) { <button type="button" class="btn-link !min-h-11" (click)="cerrar()">Cancelar</button> }
+              @if (b.id) { <button type="button" class="btn-link !min-h-11 !text-danger" (click)="eliminar(b)">Eliminar colección</button> }
             </div>
-            <span class="badge" [class]="k.visible ? 'bg-ok-soft text-ok-ink' : 'bg-wash text-muted'">{{ k.visible ? 'Visible' : 'Oculta' }}</span>
-            <button type="button" class="btn min-h-9 px-3 text-sm" (click)="editar(k)">Editar</button>
-          </li>
-        } @empty {
-          <li class="px-4 py-10 text-center text-muted">{{ cargando() ? 'Cargando…' : 'Todavía no tienes colecciones.' }}</li>
-        }
-      </ol>
+          </div>
+        </form>
+      </ng-template>
+
+      <ng-template #buscador let-b>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <h2 class="mr-auto font-display text-3xl font-semibold">{{ !b.productos.length ? 'Elige sus productos' : b.productos.length === 1 ? '1 producto' : b.productos.length + ' productos' }}</h2>
+          <input class="input min-h-12 min-w-40 max-w-sm flex-1 rounded-full px-5" type="search" name="buscar" [(ngModel)]="buscar" placeholder="Buscar producto" aria-label="Buscar producto">
+        </div>
+        <div class="fila-cat" role="group" aria-label="Mostrar">
+          <button type="button" [attr.aria-pressed]="!buscar && vista() === 'elegidos'" (click)="mostrar = 'elegidos'; buscar = ''">Elegidos ({{ b.productos.length }})</button>
+          @for (c of categorias(); track c) { <button type="button" [attr.aria-pressed]="!buscar && vista() === c" (click)="mostrar = c; buscar = ''">{{ c }}</button> }
+        </div>
+      </ng-template>
+
+      <ng-template #selector let-b>
+        <ul class="elegibles">
+          @for (p of filtrados(); track p.id) {
+            <li>
+              <label class="elegible">
+                <input type="checkbox" class="sr-only" [checked]="b.productos.includes(p.id)" (change)="alternar(b, p.id)">
+                <span class="foto-elegible">@if (p.imagenThumbUrl) { <img [src]="p.imagenThumbUrl" alt="" loading="lazy"> } @else { <span aria-hidden="true">{{ p.nombre.charAt(0) }}</span> }</span>
+                <span class="block truncate font-semibold">{{ p.nombre }}</span>
+                <span class="block truncate text-sm text-muted">{{ p.presentacion || p.categoriaNombre }}</span>
+              </label>
+            </li>
+          } @empty { <li class="col-span-full py-14 text-center text-muted">{{ vista() === 'elegidos' && !buscar ? 'Elige una categoría y toca sus productos.' : 'Ningún producto con esa búsqueda.' }}</li> }
+        </ul>
+      </ng-template>
     </app-panel-shell>
   `
 })
@@ -110,6 +194,9 @@ export class ColeccionesComponent implements OnInit {
   private readonly api = inject(AdminService);
   private readonly auth = inject(AuthService);
   readonly links = ADMIN_LINKS;
+  readonly escritorio = escritorio();
+  readonly relleno = relleno;
+  readonly filas = filas;
   readonly maximo = MAXIMO;
 
   readonly empresa = computed(() => this.auth.usuario()?.empresaNombre ?? 'Panel del negocio');
@@ -123,11 +210,33 @@ export class ColeccionesComponent implements OnInit {
   readonly guardando = signal(false);
   seccion = {titulo: '', texto: '', nota: ''};
   buscar = '';
+  /** Qué productos se ofrecen: 'elegidos' o los de una categoría. Al buscar, se busca en todos. */
+  mostrar = '';
+
+  /** Sin elegir nada, la categoría de su primer producto o la primera del negocio. */
+  vista(): string {
+    const ids = this.borrador()?.productos ?? [];
+    return this.mostrar || (this.productos().find(p => ids.includes(p.id)) ?? this.productos()[0])?.categoriaNombre || '';
+  }
+
+  readonly categorias = computed(() => [...new Set(this.productos().map(p => p.categoriaNombre))]);
+  /** La foto de cada producto; si no tiene, una de su categoría. */
+  private readonly thumbs = computed(() => {
+    const porCategoria = fotoPorCategoria(this.productos());
+    return new Map(this.productos().map(p => [p.id, p.imagenThumbUrl ?? porCategoria.get(p.categoriaId)]));
+  });
   private foto: File | null = null;
 
   filtrados(): Producto[] {
     const q = sinTildes(this.buscar.trim());
-    return q ? this.productos().filter(p => sinTildes(`${p.nombre} ${p.codigo} ${p.categoriaNombre}`).includes(q)) : this.productos();
+    const elegidos = this.borrador()?.productos ?? [], vista = this.vista();
+    return this.productos().filter(p => q ? sinTildes(`${p.nombre} ${p.codigo} ${p.categoriaNombre}`).includes(q)
+      : vista === 'elegidos' ? elegidos.includes(p.id) : p.categoriaNombre === vista);
+  }
+
+  /** Hasta cuatro fotos de los productos de un plan: lo que se ve si el plan no tiene foto. */
+  fotos(ids: number[]): string[] {
+    return [...new Set(ids.map(id => this.thumbs().get(id)).filter((u): u is string => !!u))].slice(0, 4);
   }
 
   ngOnInit(): void {
@@ -224,6 +333,7 @@ export class ColeccionesComponent implements OnInit {
   }
 
   cerrar(): void {
+    this.error.set('');
     this.borrador.set(null);
     this.previa.set('');
     this.foto = null;
@@ -233,9 +343,11 @@ export class ColeccionesComponent implements OnInit {
     this.error.set('');
     this.aviso.set('');
     this.buscar = '';
+    this.mostrar = '';
     this.foto = null;
     this.previa.set('');
     this.borrador.set(b);
+    window.scrollTo(0, 0);
   }
 
   private listo(k: Coleccion, nueva: boolean): void {
