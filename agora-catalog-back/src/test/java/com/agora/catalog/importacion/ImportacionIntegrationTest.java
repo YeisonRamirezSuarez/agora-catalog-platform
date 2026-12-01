@@ -135,6 +135,26 @@ class ImportacionIntegrationTest {
     }
 
     @Test
+    void aceptaElInventarioExportadoDeUnPos() throws Exception {
+        String[] pos = {"Codigo", "Descripcion", "Precio Costo", "Precio Venta", "Precio Mayoreo", "Inventario", "Inv. Minimo", "Departamento"};
+        MockMultipartFile excel = excel(pos,
+                new Object[]{"7707337000880", "AREQUIPE LIBRA", 6000, 7000, 6800, "N/A", 0, "varios"},
+                new Object[]{"303100P-1", "Piña K Bumanguesa", 6400, 7000, 7000, "N/A", 0, "quesos"});
+
+        mvc.perform(multipart("/admin/importacion/confirmar").file(excel).header("Authorization", tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.errores", hasSize(0)))
+                .andExpect(jsonPath("$.nuevos").value(2))
+                .andExpect(jsonPath("$.categoriasNuevas[0]").value("varios"));
+        mvc.perform(get("/admin/productos").param("q", "303100P-1").header("Authorization", tokenA))
+                .andExpect(jsonPath("$.content[0].nombre").value("Piña K Bumanguesa"))
+                .andExpect(jsonPath("$.content[0].precio").value(7000))
+                .andExpect(jsonPath("$.content[0].unidadVenta").value("UNIDAD"))
+                .andExpect(jsonPath("$.content[0].descripcion").doesNotExist())
+                .andExpect(jsonPath("$.content[0].categoriaNombre").value("Quesos"));
+    }
+
+    @Test
     void elZipAsignaFotosPorCodigoSoloEnLaEmpresaPropia() throws Exception {
         mvc.perform(multipart("/admin/importacion/confirmar").header("Authorization", tokenA).file(excel(
                         new Object[]{"Q-1", "Quesos", "Queso", null, null, "LIBRA", 12000, null, null, null, null, null})))
@@ -179,10 +199,14 @@ class ImportacionIntegrationTest {
 
     /** Excel con la hoja Productos; un número va como celda numérica y un texto como texto. */
     private static MockMultipartFile excel(Object[]... filas) throws Exception {
+        return excel(TITULOS, filas);
+    }
+
+    private static MockMultipartFile excel(String[] titulos, Object[]... filas) throws Exception {
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet hoja = wb.createSheet("Productos");
             Row cabecera = hoja.createRow(0);
-            for (int i = 0; i < TITULOS.length; i++) cabecera.createCell(i).setCellValue(TITULOS[i]);
+            for (int i = 0; i < titulos.length; i++) cabecera.createCell(i).setCellValue(titulos[i]);
             for (int r = 0; r < filas.length; r++) {
                 Row row = hoja.createRow(r + 1);
                 for (int c = 0; c < filas[r].length; c++) {

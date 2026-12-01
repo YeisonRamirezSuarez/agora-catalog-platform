@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -116,7 +117,7 @@ public class ImportarProductosService {
             Sheet hoja = wb.getSheet(ExcelProductos.HOJA) != null ? wb.getSheet(ExcelProductos.HOJA) : wb.getSheetAt(0);
             Map<String, Integer> columnas = columnas(hoja.getRow(0));
             for (String c : ExcelProductos.OBLIGATORIAS) {
-                if (!columnas.containsKey(c)) rev.errores.add(new ErrorFila(1, "Falta la columna «" + c + "»"));
+                if (!columnas.containsKey(c) && !c.equals("unidad_venta")) rev.errores.add(new ErrorFila(1, "Falta la columna «" + c + "»"));
             }
             if (!rev.errores.isEmpty()) return rev;
 
@@ -160,7 +161,8 @@ public class ImportarProductosService {
         if (categoria == null) errores.add("Escribe la categoría");
         else if (categoria.length() > 60) errores.add("La categoría puede tener hasta 60 caracteres");
 
-        String unidad = texto(row, col, "unidad_venta");
+        // Sin la columna (inventario de otro sistema) todo se vende por unidad; con ella, cada fila la exige.
+        String unidad = col.containsKey("unidad_venta") ? texto(row, col, "unidad_venta") : "UNIDAD";
         ProductoRequest r = new ProductoRequest(
                 texto(row, col, "codigo"),
                 0L, // la categoría real se resuelve al guardar (puede ser nueva)
@@ -199,9 +201,15 @@ public class ImportarProductosService {
         Map<String, Integer> m = new HashMap<>();
         if (cabecera == null) return m;
         for (Cell c : cabecera) {
-            String t = FORMATO.formatCellValue(c).replace("*", "").trim().toLowerCase(Locale.ROOT).replace(' ', '_');
+            String t = Normalizer.normalize(FORMATO.formatCellValue(c), Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                    .replace("*", "").trim().toLowerCase(Locale.ROOT).replace(' ', '_');
             if (!t.isEmpty()) m.putIfAbsent(t, c.getColumnIndex());
         }
+        // Inventario exportado de un POS: Codigo, Descripcion (el nombre), Precio Venta, Departamento.
+        // Costo, mayoreo e inventario se ignoran.
+        if (!m.containsKey("nombre") && m.containsKey("descripcion")) m.put("nombre", m.remove("descripcion"));
+        if (!m.containsKey("precio") && m.containsKey("precio_venta")) m.put("precio", m.get("precio_venta"));
+        if (!m.containsKey("categoria") && m.containsKey("departamento")) m.put("categoria", m.get("departamento"));
         return m;
     }
 
