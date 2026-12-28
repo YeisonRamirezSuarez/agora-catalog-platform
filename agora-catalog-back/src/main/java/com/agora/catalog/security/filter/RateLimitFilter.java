@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 import java.util.Map;
@@ -20,13 +21,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Límite de peticiones por IP sobre lo que cualquiera puede llamar sin token.
  *
- * <p>Dos cupos separados, porque protegen cosas distintas:
+ * <p>Cupos separados, porque protegen cosas distintas:
  * <ul>
  *   <li><b>Autenticación</b> ({@code /auth/login}, {@code /auth/refresh}): estricto, frena el
  *       ataque de fuerza bruta desde un origen.</li>
  *   <li><b>Catálogo público</b> ({@code /public/}): amplio, porque los operadores móviles
  *       comparten una IP entre muchos clientes (CGNAT) y un cupo corto dejaría sin catálogo a
  *       visitantes reales.</li>
+ *   <li><b>Registro de negocios</b> ({@code POST /public/registro}): 5 por hora, frena el spam
+ *       de solicitudes sin cerrarle la puerta a un local que se equivocó un par de veces.</li>
  * </ul>
  *
  * <p>La IP sale de {@link ClientIpResolver}: detrás de Caddy, sin él, todos los visitantes
@@ -40,7 +43,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     enum Quota {
         AUTH(10, 60),
-        PUBLIC(120, 60);
+        PUBLIC(120, 60),
+        // Registro de negocios: un local se inscribe una vez; más de 5 por hora desde una IP es abuso.
+        REGISTRO(5, 3600);
 
         final int maxRequests;
         final long windowNanos;
@@ -68,6 +73,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     /** El cupo que le toca a la ruta, o null si la ruta no se limita (ya exige token). */
     static Quota quotaFor(String path) {
         if (path.startsWith("/auth/login") || path.startsWith("/auth/refresh")) return Quota.AUTH;
+        if (path.equals("/public/registro")) return Quota.REGISTRO;
         if (path.startsWith("/public/")) return Quota.PUBLIC;
         return null;
     }
@@ -119,13 +125,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
+    /**
+     * La ruta como la ve Spring al buscar el controlador: decodificada, sin ";..." y sin "//". Con la URI
+     * cruda, /public/registr%6F llegaba a registrar() con el cupo de /public/** y /auth/logi%6E sin cupo.
+     */
     private static String pathOf(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        String contextPath = request.getContextPath();
-        if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
-            path = path.substring(contextPath.length());
-        }
-        return path;
+        return UrlPathHelper.defaultInstance.getPathWithinApplication(request);
     }
 
     /** Ventana fija: se abre con la primera petición y cuenta hasta que vence. */

@@ -66,6 +66,13 @@ public class EmpresaRepository {
                 nombre, slug, id);
     }
 
+    /** Datos de contacto de una empresa recién creada desde una solicitud de registro. */
+    public void setContacto(long id, String direccion, String whatsapp, String nombreWhatsapp) {
+        jdbc.update("UPDATE main.empresa SET direccion = ?, updated_at = now() WHERE id = ?", direccion, id);
+        jdbc.update("INSERT INTO main.empresa_whatsapp (empresa_id, numero, nombre, orden) VALUES (?, ?, ?, 0)",
+                id, whatsapp, nombreWhatsapp);
+    }
+
     public int setActiva(long id, boolean activa) {
         return jdbc.update("UPDATE main.empresa SET activa = ?, updated_at = now() WHERE id = ?", activa, id);
     }

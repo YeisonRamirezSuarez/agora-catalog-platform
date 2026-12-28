@@ -51,6 +51,12 @@ public class UsuarioRepository {
         return jdbc.query(SELECT + " WHERE u.empresa_id IN (" + marks + ") ORDER BY u.id", MAPPER, empresaIds.toArray());
     }
 
+    /** A quién avisar de una solicitud de registro nueva. */
+    public List<String> emailsSuperAdminActivos() {
+        return jdbc.queryForList("SELECT email FROM main.usuario WHERE rol = 'SUPER_ADMIN' AND activo ORDER BY id",
+                String.class);
+    }
+
     public boolean existsByEmail(String email) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM main.usuario WHERE lower(email) = lower(?))", Boolean.class, email.trim()));

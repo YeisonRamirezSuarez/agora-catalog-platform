@@ -1,6 +1,6 @@
 import {Component, inject, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
-import {Router} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 
 import {apiMessage, AuthService} from '@app/core/services/auth.service';
 import {PasswordToggleComponent} from '@app/shared/components/password-toggle/password-toggle.component';
@@ -8,7 +8,7 @@ import {EntradaComponent} from '@app/shared/components/vitrina/entrada.component
 
 @Component({
   selector: 'app-login',
-  imports: [EntradaComponent, ReactiveFormsModule, PasswordToggleComponent],
+  imports: [EntradaComponent, ReactiveFormsModule, PasswordToggleComponent, RouterLink],
   template: `
     <app-entrada>
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-[18px]">
@@ -38,6 +38,7 @@ import {EntradaComponent} from '@app/shared/components/vitrina/entrada.component
         </div>
 
         <button class="btn btn-dark min-h-14 w-full rounded-xl text-lg" [disabled]="loading()">{{ loading() ? 'Ingresando…' : 'Ingresar' }}</button>
+        <p class="text-center text-sm text-muted">¿Tienes un negocio? <a routerLink="/registro" class="btn-link">Regístralo</a></p>
       </form>
     </app-entrada>
   `

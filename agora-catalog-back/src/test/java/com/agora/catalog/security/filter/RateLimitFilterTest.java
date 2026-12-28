@@ -26,6 +26,8 @@ class RateLimitFilterTest {
         assertThat(RateLimitFilter.quotaFor("/auth/login")).isEqualTo(RateLimitFilter.Quota.AUTH);
         assertThat(RateLimitFilter.quotaFor("/auth/refresh")).isEqualTo(RateLimitFilter.Quota.AUTH);
         assertThat(RateLimitFilter.quotaFor("/public/catalogos/x7k2m9ab")).isEqualTo(RateLimitFilter.Quota.PUBLIC);
+        assertThat(RateLimitFilter.quotaFor("/public/registro")).isEqualTo(RateLimitFilter.Quota.REGISTRO);
+        assertThat(RateLimitFilter.quotaFor("/public/registro/planes")).isEqualTo(RateLimitFilter.Quota.PUBLIC);
         assertThat(RateLimitFilter.quotaFor("/admin/productos")).isNull();
     }
 
@@ -36,5 +38,18 @@ class RateLimitFilterTest {
         }
         assertThat(call("/auth/login")).isEqualTo(429);
         assertThat(call("/public/catalogos/x7k2m9ab")).isEqualTo(200);
+    }
+
+    @Test
+    void unaRutaConLetrasCodificadasGastaElCupoDeLaRutaReal() throws Exception {
+        // Spring decodifica la ruta antes de buscar el controlador: /public/registr%6F llega a registrar().
+        for (int i = 0; i < RateLimitFilter.Quota.REGISTRO.maxRequests; i++) {
+            assertThat(call("/public/registr%6F")).isEqualTo(200);
+        }
+        assertThat(call("/public/registro")).isEqualTo(429);
+        for (int i = 0; i < RateLimitFilter.Quota.AUTH.maxRequests; i++) {
+            assertThat(call("/auth/logi%6E")).isEqualTo(200);
+        }
+        assertThat(call("/auth/login")).isEqualTo(429);
     }
 }

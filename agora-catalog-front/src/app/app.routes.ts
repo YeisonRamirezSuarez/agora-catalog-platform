@@ -11,6 +11,12 @@ export const routes: Routes = [
     loadComponent: () => import('@app/modules/auth/login/login.component').then(c => c.LoginComponent)
   },
   {
+    // Registro público de negocios: sin guard, también con sesión abierta (un admin puede inscribir otro local).
+    path: 'registro',
+    title: 'Registra tu negocio · Agorá Catalog',
+    loadComponent: () => import('@app/modules/registro/registro.component').then(c => c.RegistroComponent)
+  },
+  {
     path: 'cambiar-contrasena',
     canActivate: [sesionGuard],
     title: 'Cambiar contraseña · Agorá Catalog',
@@ -22,6 +28,12 @@ export const routes: Routes = [
     canActivate: [rolGuard('SUPER_ADMIN')],
     title: 'Empresas · Agorá Catalog',
     loadComponent: () => import('@app/modules/superadmin/empresas/empresas.component').then(c => c.EmpresasComponent)
+  },
+  {
+    path: 'superadmin/solicitudes',
+    canActivate: [rolGuard('SUPER_ADMIN')],
+    title: 'Solicitudes · Agorá Catalog',
+    loadComponent: () => import('@app/modules/superadmin/solicitudes/solicitudes.component').then(c => c.SolicitudesComponent)
   },
   {
     path: 'superadmin/correo',

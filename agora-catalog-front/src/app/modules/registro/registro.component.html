@@ -1,0 +1,159 @@
+<app-entrada lema="Tu catálogo en línea, con los pedidos directo a tu WhatsApp.">
+  @if (enviada()) {
+    <section class="grid gap-5" aria-live="polite">
+      <div class="grid h-14 w-14 place-items-center rounded-full bg-ok-soft text-ok" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      </div>
+      <div>
+        <h1 id="titulo-registro" tabindex="-1" class="font-display text-[34px] font-semibold leading-tight outline-none">Recibimos tu solicitud</h1>
+        <p class="mt-2 text-muted">
+          Revisamos los datos de <b class="text-ink">{{ negocio.controls.negocio.value }}</b> y te escribimos a
+          <b class="break-all text-ink">{{ responsable.controls.email.value }}</b> con tu acceso al panel.
+        </p>
+      </div>
+      <ol class="grid gap-3 rounded-2xl border border-line bg-white p-4 text-sm">
+        <li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">1</span><span>Verificamos tu negocio, por lo general en menos de un día hábil.</span></li>
+        <li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">2</span><span>Te llega un correo con tu usuario y una contraseña temporal.</span></li>
+        <li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">3</span><span>Te acompañamos a montar tu inventario y a compartir tu catálogo.</span></li>
+      </ol>
+      <p class="text-sm text-muted">Si no ves el correo, revisa la carpeta de spam o promociones.</p>
+      <a routerLink="/login" class="btn btn-dark min-h-14 w-full rounded-xl text-lg">Ir al inicio de sesión</a>
+    </section>
+  } @else {
+    <div class="grid gap-[18px]">
+      <div>
+        <p id="paso-actual" class="text-sm font-semibold text-[#8E5F18]">Paso {{ paso() }} de 3 · {{ titulos[paso() - 1] }}</p>
+        <h1 id="titulo-registro" tabindex="-1" aria-describedby="paso-actual" class="mt-1 font-display text-[34px] font-semibold leading-tight outline-none">Registra tu negocio</h1>
+        <div class="mt-3 grid grid-cols-3 gap-1.5" role="progressbar" aria-label="Avance del registro"
+             aria-valuemin="1" aria-valuemax="3" [attr.aria-valuenow]="paso()">
+          @for (t of titulos; track t; let i = $index) {
+            <span class="h-1.5 rounded-full transition-colors" [class.bg-ink]="i < paso()" [class.bg-line-strong]="i >= paso()"></span>
+          }
+        </div>
+      </div>
+
+      @if (error()) {
+        <p class="alert-error" role="alert">{{ error() }}</p>
+      }
+
+      @switch (paso()) {
+        @case (1) {
+          <form [formGroup]="negocio" (ngSubmit)="siguiente()" novalidate class="grid gap-[18px]">
+            <p class="text-muted">Cuéntanos de tu local. Con estos datos armamos tu catálogo.</p>
+            <div class="field">
+              <label for="r-negocio">Nombre del negocio</label>
+              <input class="input" id="r-negocio" formControlName="negocio" autocomplete="organization" maxlength="120"
+                     [attr.aria-invalid]="invalido(negocio.controls.negocio)" aria-describedby="e-negocio">
+              <p class="err" id="e-negocio" aria-live="polite">{{ invalido(negocio.controls.negocio) ? 'Escribe el nombre de tu negocio' : '' }}</p>
+            </div>
+            <div class="field">
+              <label for="r-ciudad">Ciudad</label>
+              <input class="input" id="r-ciudad" formControlName="ciudad" autocomplete="address-level2" maxlength="80"
+                     [attr.aria-invalid]="invalido(negocio.controls.ciudad)" aria-describedby="e-ciudad">
+              <p class="err" id="e-ciudad" aria-live="polite">{{ invalido(negocio.controls.ciudad) ? 'Escribe la ciudad' : '' }}</p>
+            </div>
+            <div class="field">
+              <label for="r-direccion">Dirección del local</label>
+              <input class="input" id="r-direccion" formControlName="direccion" autocomplete="street-address" maxlength="200"
+                     placeholder="Calle 45 # 12-30, barrio"
+                     [attr.aria-invalid]="invalido(negocio.controls.direccion)" aria-describedby="e-direccion">
+              <p class="err" id="e-direccion" aria-live="polite">{{ invalido(negocio.controls.direccion) ? 'Escribe la dirección del local' : '' }}</p>
+            </div>
+            <div class="field">
+              <label for="r-whatsapp">WhatsApp donde recibes los pedidos</label>
+              <div class="flex">
+                <span class="grid place-items-center rounded-l-xl border border-r-0 border-line-strong bg-wash px-3 text-ink-soft">+57</span>
+                <input class="input rounded-l-none" id="r-whatsapp" type="tel" inputmode="numeric" formControlName="whatsapp"
+                       autocomplete="tel-national" placeholder="300 123 4567"
+                       [attr.aria-invalid]="invalido(negocio.controls.whatsapp)" aria-describedby="e-whatsapp">
+              </div>
+              <p class="err" id="e-whatsapp" aria-live="polite">{{ invalido(negocio.controls.whatsapp) ? 'Escribe un celular de 10 dígitos que empiece por 3' : '' }}</p>
+            </div>
+            <button class="btn btn-dark min-h-14 w-full rounded-xl text-lg">Siguiente</button>
+            <p class="text-center text-sm text-muted">¿Ya tienes cuenta? <a routerLink="/login" class="btn-link">Ingresa</a></p>
+          </form>
+        }
+        @case (2) {
+          <form [formGroup]="responsable" (ngSubmit)="siguiente()" novalidate class="grid gap-[18px]">
+            <p class="text-muted">¿Quién va a manejar el catálogo? A este correo llega el acceso al panel.</p>
+            <div class="field">
+              <label for="r-responsable">Tu nombre</label>
+              <input class="input" id="r-responsable" formControlName="responsable" autocomplete="name" maxlength="120"
+                     [attr.aria-invalid]="invalido(responsable.controls.responsable)" aria-describedby="e-responsable">
+              <p class="err" id="e-responsable" aria-live="polite">{{ invalido(responsable.controls.responsable) ? 'Escribe tu nombre' : '' }}</p>
+            </div>
+            <div class="field">
+              <label for="r-email">Correo</label>
+              <input class="input" id="r-email" type="email" formControlName="email" autocomplete="email" maxlength="160"
+                     [attr.aria-invalid]="invalido(responsable.controls.email)" aria-describedby="e-email">
+              <p class="err" id="e-email" aria-live="polite">{{ invalido(responsable.controls.email) ? 'Escribe un correo válido' : '' }}</p>
+            </div>
+            <div class="field">
+              <label for="r-celular">Tu celular</label>
+              <input class="input" id="r-celular" type="tel" inputmode="numeric" formControlName="celular"
+                     autocomplete="tel-national" placeholder="300 123 4567"
+                     [attr.aria-invalid]="invalido(responsable.controls.celular)" aria-describedby="e-celular">
+              <p class="err" id="e-celular" aria-live="polite">{{ invalido(responsable.controls.celular) ? 'Escribe un celular de 10 dígitos que empiece por 3' : '' }}</p>
+            </div>
+            <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+              <label for="r-sitio">Sitio web</label>
+              <input id="r-sitio" formControlName="sitioWeb" tabindex="-1" autocomplete="off">
+            </div>
+            <div class="grid grid-cols-[auto_1fr] gap-3">
+              <button type="button" class="btn min-h-14 rounded-xl px-5" (click)="atras()">Atrás</button>
+              <button class="btn btn-dark min-h-14 rounded-xl text-lg">Siguiente</button>
+            </div>
+          </form>
+        }
+        @case (3) {
+          <form [formGroup]="pasoPlan" (ngSubmit)="enviar()" novalidate class="grid gap-[18px]">
+            <fieldset class="grid gap-3" aria-describedby="e-plan">
+              <legend class="mb-3 text-muted">Es el mismo servicio completo: elige cómo prefieres pagarlo.</legend>
+              @if (errorPlanes()) {
+                <p class="alert-error" role="alert">
+                  No pudimos cargar los planes.
+                  <button type="button" class="btn-link" (click)="cargarPlanes()">Reintentar</button>
+                </p>
+              }
+              @for (p of planes(); track p.codigo) {
+                <label class="plan-card group flex cursor-pointer items-center gap-3.5 rounded-2xl border border-line-strong bg-white p-4 transition
+                              has-[:checked]:border-ink has-[:checked]:shadow-[0_0_0_1px_#1C1814] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#8E5F18]">
+                  <input type="radio" name="plan" class="peer sr-only" [value]="p.codigo" formControlName="plan">
+                  <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-line-strong peer-checked:border-ink" aria-hidden="true">
+                    <span class="h-2.5 w-2.5 rounded-full bg-ink opacity-0 transition-opacity group-has-[:checked]:opacity-100"></span>
+                  </span>
+                  <span class="grid min-w-0 flex-1 gap-0.5">
+                    <span class="flex items-baseline justify-between gap-2">
+                      <span class="font-semibold">{{ p.nombre }}</span>
+                      @if (p.cuotas > 1) {
+                        <span class="whitespace-nowrap font-display text-xl font-semibold">{{ pesos(p.valorCuota) }}<span class="font-sans text-sm font-medium text-muted"> /{{ p.codigo === 'QUINCENAL' ? 'quincena' : 'mes' }}</span></span>
+                      } @else {
+                        <span class="whitespace-nowrap font-display text-xl font-semibold">{{ pesos(p.total) }}</span>
+                      }
+                    </span>
+                    <span class="text-sm text-muted">{{ p.resumen }}</span>
+                    @if (ahorro(p) > 0) {
+                      <span class="mt-1 w-fit rounded-full bg-ok-soft px-2 py-0.5 text-xs font-semibold text-ok-ink">Ahorras {{ pesos(ahorro(p)) }}</span>
+                    }
+                  </span>
+                </label>
+              }
+              <p class="err" id="e-plan" aria-live="polite">{{ plan.touched && plan.invalid ? 'Elige un plan' : '' }}</p>
+            </fieldset>
+            @if (planes().length) {
+              <div class="flex gap-3 rounded-2xl bg-sand/60 p-4 text-sm text-ink-soft">
+                <svg viewBox="0 0 24 24" class="mt-0.5 h-5 w-5 shrink-0 text-[#8E5F18]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+                <p><b class="text-ink">Todos incluyen:</b> {{ planes()[0].incluye.charAt(0).toLowerCase() + planes()[0].incluye.slice(1) }}.</p>
+              </div>
+            }
+            <div class="grid grid-cols-[auto_1fr] gap-3">
+              <button type="button" class="btn min-h-14 rounded-xl px-5" (click)="atras()" [disabled]="enviando()">Atrás</button>
+              <button class="btn btn-dark min-h-14 rounded-xl text-lg" [disabled]="enviando()">{{ enviando() ? 'Enviando…' : 'Enviar solicitud' }}</button>
+            </div>
+            <p class="text-center text-xs text-muted">No cobramos nada todavía: primero revisamos tu solicitud y te contactamos.</p>
+          </form>
+        }
+      }
+    </div>
+  }
+</app-entrada>

@@ -1,0 +1,163 @@
+<app-panel-shell vitrina [ancho]="escritorio()" subtitle="Super admin" [links]="links">
+  <div [class.puesto]="escritorio()">
+    <aside [class.mando]="escritorio()" aria-label="Solicitudes">
+      <h1 class="page-title text-white">Solicitudes</h1>
+      <p class="mt-1 text-night-muted">
+        @if (conteos(); as c) {
+          {{ c.pendientes === 0 ? 'No hay solicitudes por revisar.' : c.pendientes === 1 ? '1 negocio espera tu revisión.' : c.pendientes + ' negocios esperan tu revisión.' }}
+        } @else { Cargando… }
+      </p>
+      <p class="mt-5 hidden text-[15px] text-night-muted lg:block">
+        Al aprobar se crean la empresa con su link público, el administrador con contraseña temporal y los módulos del plan
+        (pedidos por WhatsApp, importar Excel, colecciones y estadísticas). La venta en ruta se enciende aparte.
+      </p>
+    </aside>
+
+    <div [class]="escritorio() ? 'mesa pt-4' : 'papel mt-4'">
+      @if (error()) {
+        <p class="alert-error my-4" role="alert">{{ error() }}</p>
+      }
+
+      @if (aprobada(); as a) {
+        <section class="my-4 grid gap-3 rounded-2xl bg-ok-soft p-5" aria-live="polite">
+          <h2 class="text-lg font-semibold">{{ a.solicitud.negocio }} quedó listo</h2>
+          @if (a.correoEnviado) {
+            <p class="alert-ok">Le enviamos el acceso a {{ a.solicitud.email }}.</p>
+          } @else {
+            <p class="alert-error">No salió el correo: {{ a.correoError }} Entrégale los datos tú mismo.</p>
+          }
+          <dl class="grid gap-2 rounded-[10px] bg-wash p-4 text-sm sm:grid-cols-[150px_1fr]">
+            <dt class="text-muted">Link público</dt>
+            <dd><a class="break-all font-semibold underline underline-offset-2" [href]="a.linkPublico" target="_blank" rel="noopener">{{ a.linkPublico }}</a></dd>
+            <dt class="text-muted">Correo</dt><dd class="break-all font-semibold">{{ a.solicitud.email }}</dd>
+            @if (a.passwordTemporal) {
+              <dt class="text-muted">Contraseña temporal</dt><dd class="font-mono text-base font-semibold">{{ a.passwordTemporal }}</dd>
+            }
+          </dl>
+          <div class="flex flex-wrap items-center gap-3">
+            @if (a.passwordTemporal) {
+              <button type="button" class="btn" (click)="copiar(a)">{{ copiado() ? 'Copiado' : 'Copiar datos' }}</button>
+            }
+            <button type="button" class="btn-link" (click)="aprobada.set(null)">Cerrar</button>
+          </div>
+        </section>
+      }
+      @if (avisoRechazo()) {
+        <p class="alert-ok my-4 flex flex-wrap items-center justify-between gap-2" aria-live="polite">
+          {{ avisoRechazo() }}
+          <button type="button" class="btn-link" (click)="avisoRechazo.set('')">Cerrar</button>
+        </p>
+      }
+
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Estado">
+          @for (t of pestanas; track t.texto) {
+            <button type="button" role="tab" [attr.aria-selected]="estado() === t.estado"
+                    class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition"
+                    [class]="estado() === t.estado ? 'border-ink bg-ink text-white' : 'border-line-strong bg-white text-ink hover:bg-wash'"
+                    (click)="elegir(t.estado)">
+              {{ t.texto }}
+              <span class="tabular-nums opacity-70">{{ conteos()?.[t.conteo] ?? '' }}</span>
+            </button>
+          }
+        </div>
+        <label class="relative block lg:w-72">
+          <span class="sr-only">Buscar por negocio, responsable o correo</span>
+          <svg viewBox="0 0 24 24" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input class="input pl-10" type="search" placeholder="Negocio, responsable o correo" (input)="buscar($any($event.target).value)">
+        </label>
+      </div>
+
+      <ul class="mt-4 grid gap-3">
+        @for (s of pagina()?.content ?? []; track s.id) {
+          <li class="card grid gap-3 p-4 sm:p-5">
+            <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+              <div class="min-w-0">
+                <h2 class="font-display text-2xl font-semibold leading-tight">{{ s.negocio }}</h2>
+                <p class="text-sm text-muted">{{ s.ciudad }} · llegó el {{ fecha(s.createdAt) }}</p>
+              </div>
+              @switch (s.estado) {
+                @case ('PENDIENTE') { <span class="badge bg-warn-soft text-warn-ink">Pendiente</span> }
+                @case ('APROBADA') { <span class="badge bg-ok-soft text-ok-ink">Aprobada {{ fecha(s.decididaAt) }}</span> }
+                @case ('RECHAZADA') { <span class="badge bg-danger-soft text-danger-ink">Rechazada {{ fecha(s.decididaAt) }}</span> }
+              }
+            </div>
+            <div class="rounded-xl bg-sand/50 px-3.5 py-2.5 text-sm">
+              <b>Plan {{ s.planNombre.toLowerCase() }}</b> · {{ s.planResumen }}
+            </div>
+            <dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[110px_1fr]">
+              <dt class="text-muted">Responsable</dt><dd>{{ s.responsable }}</dd>
+              <dt class="text-muted">Correo</dt><dd class="break-all"><a class="underline underline-offset-2" [href]="'mailto:' + s.email">{{ s.email }}</a></dd>
+              <dt class="text-muted">Celular</dt><dd><a class="underline underline-offset-2" [href]="'tel:+57' + s.celular">{{ telefono(s.celular) }}</a></dd>
+              <dt class="text-muted">WhatsApp</dt><dd><a class="underline underline-offset-2" [href]="'https://wa.me/' + s.whatsapp" target="_blank" rel="noopener">{{ telefono(s.whatsapp) }}</a></dd>
+              <dt class="text-muted">Dirección</dt><dd>{{ s.direccion }}</dd>
+              @if (s.motivoRechazo) {
+                <dt class="text-muted">Motivo</dt><dd>{{ s.motivoRechazo }}</dd>
+              }
+            </dl>
+            @if (s.estado === 'PENDIENTE') {
+              <div class="flex flex-wrap gap-2 border-t border-line pt-3">
+                <button type="button" class="btn btn-dark min-w-32" (click)="pedirAprobar(s)">Aprobar</button>
+                <button type="button" class="btn" (click)="pedirRechazar(s)">Rechazar</button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center text-muted">
+            {{ cargando() ? 'Cargando…' : q() ? 'Ninguna solicitud coincide con la búsqueda.' : estado() === 'PENDIENTE' ? 'No hay solicitudes por revisar. Las nuevas llegan también a tu correo.' : 'No hay solicitudes en esta pestaña.' }}
+          </li>
+        }
+      </ul>
+
+      @if (pagina(); as pg) {
+        @if (pg.totalPages > 1) {
+          <nav class="mt-4 flex items-center justify-between gap-3" aria-label="Páginas">
+            <button type="button" class="btn" [disabled]="pg.page === 0" (click)="irA(pg.page - 1)">Anterior</button>
+            <span class="text-sm text-muted">{{ pg.page * pg.size + 1 }} a {{ pg.page * pg.size + pg.content.length }} de {{ pg.totalElements }}</span>
+            <button type="button" class="btn" [disabled]="pg.page + 1 >= pg.totalPages" (click)="irA(pg.page + 1)">Siguiente</button>
+          </nav>
+        }
+      }
+      <p class="hint mt-4 lg:hidden">
+        Al aprobar se crean la empresa, su administrador con contraseña temporal y los módulos del plan.
+      </p>
+    </div>
+  </div>
+
+  @if (porAprobar() || porRechazar()) {
+    <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-start sm:p-4 sm:pt-[12vh]"
+         (click)="$event.target === $event.currentTarget ? cerrarDialogo() : null">
+      @if (porAprobar(); as s) {
+        <section class="card grid w-full max-w-md gap-4 rounded-b-none p-5 sm:rounded-b-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="d-aprobar">
+          <h2 id="d-aprobar" class="text-xl font-semibold">¿Aprobar {{ s.negocio }}?</h2>
+          <ul class="grid list-disc gap-1 pl-5 text-sm text-ink-soft">
+            <li>Se crea la empresa con su link público y su WhatsApp de pedidos.</li>
+            <li>{{ s.responsable }} queda como administrador con una contraseña temporal.</li>
+            <li>Le enviamos el acceso a <b class="break-all">{{ s.email }}</b>.</li>
+          </ul>
+          @if (errorDialogo()) { <p class="alert-error" role="alert">{{ errorDialogo() }}</p> }
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-dark" [disabled]="procesando()" (click)="confirmarAprobar()">{{ procesando() ? 'Aprobando…' : 'Sí, aprobar' }}</button>
+            <button type="button" class="btn" [disabled]="procesando()" (click)="cerrarDialogo()">Cancelar</button>
+          </div>
+        </section>
+      }
+      @if (porRechazar(); as s) {
+        <section class="card grid w-full max-w-md gap-4 rounded-b-none p-5 sm:rounded-b-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="d-rechazar">
+          <h2 id="d-rechazar" class="text-xl font-semibold">¿Rechazar {{ s.negocio }}?</h2>
+          <p class="text-sm text-ink-soft">Le avisamos a {{ s.email }}. Si escribes un motivo, va en el correo.</p>
+          <div class="field">
+            <label for="d-motivo">Motivo <span class="font-normal text-muted">(opcional)</span></label>
+            <textarea id="d-motivo" class="input min-h-24 py-2.5" maxlength="300" [formControl]="motivo"
+                      placeholder="Por ejemplo: no pudimos verificar la dirección del local."></textarea>
+          </div>
+          @if (errorDialogo()) { <p class="alert-error" role="alert">{{ errorDialogo() }}</p> }
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn border-danger bg-danger text-white hover:bg-danger-ink" [disabled]="procesando()" (click)="confirmarRechazar()">{{ procesando() ? 'Rechazando…' : 'Rechazar solicitud' }}</button>
+            <button type="button" class="btn" [disabled]="procesando()" (click)="cerrarDialogo()">Cancelar</button>
+          </div>
+        </section>
+      }
+    </div>
+  }
+</app-panel-shell>

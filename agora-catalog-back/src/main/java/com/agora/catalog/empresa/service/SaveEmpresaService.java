@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.function.Predicate;
 
 /** Crear y editar empresas (nombre y slug). El hash público se genera una vez y nunca cambia. */
 @Service
@@ -40,14 +41,31 @@ public class SaveEmpresaService {
     }
 
     private String resolveSlug(String nombre, String slug, Long exceptId) {
-        String value = slug == null || slug.isBlank() ? slugify(nombre) : slug;
+        boolean delNombre = slug == null || slug.isBlank();
+        String value = delNombre ? slugify(nombre) : slug;
         if (value.isEmpty()) {
             throw new IllegalArgumentException("Escribe un slug: el nombre no tiene letras ni números");
+        }
+        // Empresa nueva sin slug escrito (p. ej. aprobada desde una solicitud): dos negocios con el mismo nombre
+        // conviven con -2, -3… El hash del link ya los distingue; el slug solo es la parte legible.
+        if (delNombre && exceptId == null) {
+            return slugLibre(value, s -> repository.existsBySlug(s, null));
         }
         if (repository.existsBySlug(value, exceptId)) {
             throw new DuplicateResourceException("Ya existe una empresa con el slug " + value);
         }
         return value;
+    }
+
+    /** "tienda-x" ocupado -> "tienda-x-2", "tienda-x-3"…, sin pasar de 80 caracteres. */
+    static String slugLibre(String base, Predicate<String> ocupado) {
+        if (!ocupado.test(base)) return base;
+        for (int n = 2; ; n++) {
+            String sufijo = "-" + n;
+            String raiz = base.length() + sufijo.length() > 80
+                    ? base.substring(0, 80 - sufijo.length()).replaceAll("-+$", "") : base;
+            if (!ocupado.test(raiz + sufijo)) return raiz + sufijo;
+        }
     }
 
     /** "Salsamentaria Javier & Cía." -> "salsamentaria-javier-cia" */
