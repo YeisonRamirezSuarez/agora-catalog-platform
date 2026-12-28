@@ -101,7 +101,7 @@ html{touch-action:manipulation}
 .pc{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:14px;background:var(--paper);box-shadow:0 0 0 1px rgba(33,28,22,.05),0 1px 2px rgba(33,28,22,.06),0 14px 28px -18px rgba(70,45,20,.45);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
 @media(hover:hover){.pc:hover{box-shadow:0 0 0 1px rgba(33,28,22,.05),0 2px 4px rgba(33,28,22,.06),0 26px 40px -22px rgba(70,45,20,.55);transform:translateY(-4px)}}
 .pc-hit{display:flex;flex:1;flex-direction:column;padding:0;border:0;background:none;color:inherit;text-align:left}
-.pc .ph{width:100%;aspect-ratio:4/3;background:var(--sand)}
+.pc .ph{width:100%;aspect-ratio:1;background:var(--sand)}
 .pc .ph img{transition:transform .6s var(--ease)}
 .pc-hit:hover .ph img{transform:scale(1.04)}
 .pc-badge{position:absolute;top:10px;left:10px;z-index:1;pointer-events:none}
@@ -309,7 +309,7 @@ html{touch-action:manipulation}
 .o-modo label:has(input:checked){background:var(--paper);color:var(--c-ink);box-shadow:0 1px 3px rgba(33,28,22,.16)}
 .o-modo label:has(input:focus-visible){outline:2px solid var(--c-ink);outline-offset:2px}
 .o-linea{display:flex;justify-content:space-between;color:var(--c-ink-2);font-size:14px;font-variant-numeric:tabular-nums}
-.o-form .btn-brand{min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
+.o-form .btn-brand{margin-top:10px;min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
 .o-form .link{justify-self:center}
 body:has(.sheet-bg) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto} /* con una hoja abierta el aviso no tapa sus botones */
 
@@ -345,10 +345,12 @@ body:has(.sheet-bg) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto
 .sheet-bg{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(24,24,27,.5);animation:fade .25s ease-out}
 .sheet{position:relative;display:flex;flex-direction:column;width:100%;max-width:560px;max-height:92vh;border-radius:var(--r-xl) var(--r-xl) 0 0;background:#fff;box-shadow:var(--sh-3);animation:rise .32s var(--ease)}
 .sheet-scroll{overflow-y:auto;overscroll-behavior:contain}
+/* El fondo oscuro y el pie de la hoja no arrastran la página de atrás (iPhone ignora overflow:hidden a medias). */
+.sheet-bg{touch-action:none}
 .drawer .sheet-scroll{flex:1}
 .sheet .grab{position:absolute;top:8px;left:50%;z-index:2;width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.85);transform:translateX(-50%)}
 .sheet-close{position:absolute;top:14px;right:14px;z-index:3}
-.sheet-ph{aspect-ratio:4/3;border-radius:var(--r-xl) var(--r-xl) 0 0}
+.sheet-ph{aspect-ratio:1;border-radius:var(--r-xl) var(--r-xl) 0 0}
 .sheet-cta{padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .sheet-cta .btn{width:100%;min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
 @keyframes fade{from{opacity:0}}

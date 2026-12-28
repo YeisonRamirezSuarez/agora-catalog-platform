@@ -252,7 +252,9 @@ export class HojasComponent {
     // Al abrir: el foco va a "Cerrar" y la página de atrás no se desplaza. Al cerrar: vuelve a donde estaba.
     afterRenderEffect(() => {
       const abierta = !!this.store.hoja(), btn = this.cerrarBtn()?.nativeElement;
-      document.body.style.overflow = abierta ? 'hidden' : '';
+      // html y body: en iPhone solo body no frena el gesto. No fijar la página con position:fixed: con cientos
+      // de productos esa capa gigante agota la memoria de iOS y Chrome muestra «No se puede abrir esta página».
+      document.documentElement.style.overflow = document.body.style.overflow = abierta ? 'hidden' : '';
       if (abierta && btn && !btn.closest('.sheet')?.contains(document.activeElement)) {
         this.anterior ??= document.activeElement as HTMLElement | null;
         btn.focus();

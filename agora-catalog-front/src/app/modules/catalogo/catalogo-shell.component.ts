@@ -130,7 +130,7 @@ export class CatalogoShellComponent {
     inject(DestroyRef).onDestroy(() => {
       sub.unsubscribe();
       if (meta && antes) meta.content = antes;
-      document.body.style.overflow = '';
+      document.documentElement.style.overflow = document.body.style.overflow = '';
     });
   }
 

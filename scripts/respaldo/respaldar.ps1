@@ -5,23 +5,26 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\respaldo\respaldar.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\respaldo\respaldar.ps1 -Programar   # tarea diaria 3:30 a. m.
 #
-# Lee DB_URL, DB_USERNAME, DB_PASSWORD y STORAGE_PATH de agora-catalog-back\.env. Variables opcionales
-# (en el mismo .env o en el entorno):
+#   ... -File scripts\respaldo\respaldar.ps1 -EnvFile <ruta\.env> [-Programar]   # otro .env (el del despliegue)
+#
+# Lee DB_URL, DB_USERNAME, DB_PASSWORD y STORAGE_PATH de agora-catalog-back\.env, o del archivo de -EnvFile
+# cuando la API que se respalda corre con otro .env. Variables opcionales (en el mismo .env o en el entorno):
 #   RESPALDO_DIR      carpeta local (por defecto %USERPROFILE%\respaldos\agora-catalog)
 #   RESPALDO_DIAS     días que se guardan (por defecto 14)
 #   RESPALDO_REMOTO   carpeta fuera de este PC (disco externo, unidad de red o carpeta sincronizada con la
 #                     nube). Sin ella, si se daña este PC se pierden también los respaldos.
 #
 # Restaurar: ver README, "Respaldos".
-param([switch]$Programar)
+param([switch]$Programar, [string]$EnvFile)
 $ErrorActionPreference = 'Stop'
 
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $back = Join-Path $repo 'agora-catalog-back'
+if ($EnvFile) { $EnvFile = (Resolve-Path $EnvFile).Path } else { $EnvFile = Join-Path $back '.env' }
 
 if ($Programar) {
     $accion = New-ScheduledTaskAction -Execute 'powershell.exe' `
-        -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`""
+        -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -EnvFile `"$EnvFile`""
     $cuando = New-ScheduledTaskTrigger -Daily -At '3:30'
     # Si el PC estaba apagado a esa hora, corre apenas se prenda.
     $ajustes = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1)
@@ -33,7 +36,7 @@ if ($Programar) {
 
 # Valores del .env (KEY='valor' o KEY=valor); el entorno del sistema tiene prioridad, como en la API.
 $env_ = @{}
-foreach ($linea in Get-Content (Join-Path $back '.env') -Encoding UTF8) {
+foreach ($linea in Get-Content $EnvFile -Encoding UTF8) {
     if ($linea -match "^\s*([A-Z_][A-Z0-9_]*)\s*=\s*'?(.*?)'?\s*$") { $env_[$Matches[1]] = $Matches[2] }
 }
 function Valor($clave, $porDefecto) {
@@ -47,7 +50,7 @@ $dbUrl = Valor 'DB_URL' ''
 if ($dbUrl -notmatch '^jdbc:postgresql://([^:/]+)(?::(\d+))?/([^?]+)') { throw "DB_URL no reconocida: $dbUrl" }
 $dbHost, $dbPort, $dbName = $Matches[1], ($(if ($Matches[2]) { $Matches[2] } else { '5432' })), $Matches[3]
 $fotos = Valor 'STORAGE_PATH' './uploads'
-if (-not [IO.Path]::IsPathRooted($fotos)) { $fotos = Join-Path $back $fotos }
+if (-not [IO.Path]::IsPathRooted($fotos)) { $fotos = Join-Path (Split-Path $EnvFile) $fotos }
 $dir = Valor 'RESPALDO_DIR' (Join-Path $env:USERPROFILE 'respaldos\agora-catalog')
 $dias = [int](Valor 'RESPALDO_DIAS' '14')
 $remoto = Valor 'RESPALDO_REMOTO' ''
