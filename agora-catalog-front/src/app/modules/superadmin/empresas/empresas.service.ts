@@ -63,6 +63,11 @@ export class EmpresasService {
     return this.http.post<AdminCreado>(`/superadmin/empresas/${empresaId}/usuarios`, {nombre, email, enviarCorreo});
   }
 
+  /** Corrige el nombre o el correo con el que entra un administrador. */
+  updateAdmin(id: number, nombre: string, email: string): Observable<void> {
+    return this.http.put<void>(`/superadmin/usuarios/${id}`, {nombre, email});
+  }
+
   /** Contraseña temporal nueva para un administrador que olvidó la suya. */
   restablecerPassword(id: number, enviarCorreo: boolean): Observable<AdminCreado> {
     return this.http.post<AdminCreado>(`/superadmin/usuarios/${id}/password`, {enviarCorreo});

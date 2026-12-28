@@ -144,6 +144,36 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void elSuperAdminCorrigeNombreYCorreoDeUnAdministradorSinCerrarleLaSesion() throws Exception {
+        String sesionAbierta = bearer(emailAdminA);
+        String nuevo = "nuevo-" + sufijo + "@prueba.local";
+
+        editarAdmin(adminA, emailAdminB, "Ana", nuevo).andExpect(status().isForbidden());
+        editarAdmin(adminA, emailSuper, "  Ana Gómez ", nuevo).andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT nombre || '|' || email FROM main.usuario WHERE id = ?", String.class, adminA))
+                .isEqualTo("Ana Gómez|" + nuevo);
+        login(nuevo, CLAVE).andExpect(status().isOk());
+        login(emailAdminA, CLAVE).andExpect(status().isUnauthorized());
+        // El token lleva el id, no el correo: la sesión que tenía abierta sigue sirviendo.
+        mvc.perform(get("/admin/empresa").header("Authorization", sesionAbierta)).andExpect(status().isOk());
+
+        // Mismo correo con otras mayúsculas: es él mismo, no un duplicado.
+        editarAdmin(adminA, emailSuper, "Ana Gómez", nuevo.toUpperCase()).andExpect(status().isNoContent());
+        editarAdmin(adminA, emailSuper, "Ana", emailAdminB.toUpperCase()).andExpect(status().isConflict());
+        editarAdmin(adminA, emailSuper, "Ana", "no-es-correo").andExpect(status().isBadRequest());
+        long idSuper = jdbc.queryForObject("SELECT id FROM main.usuario WHERE email = ?", Long.class, emailSuper);
+        editarAdmin(idSuper, emailSuper, "Yo", emailSuper).andExpect(status().isBadRequest());
+        editarAdmin(999999999L, emailSuper, "Nadie", "nadie-" + sufijo + "@prueba.local").andExpect(status().isNotFound());
+    }
+
+    private ResultActions editarAdmin(long id, String como, String nombre, String email) throws Exception {
+        return mvc.perform(put("/superadmin/usuarios/" + id).header("Authorization", bearer(como))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"%s\",\"email\":\"%s\"}".formatted(nombre, email)));
+    }
+
+    @Test
     void restablecerLaContrasenaCierraSusSesionesYPideCambiarla() throws Exception {
         String refresh = JsonPath.read(body(login(emailAdminA, CLAVE)), "$.refreshToken");
 

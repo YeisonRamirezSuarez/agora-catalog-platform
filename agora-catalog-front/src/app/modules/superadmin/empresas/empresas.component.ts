@@ -1,4 +1,4 @@
-import {Component, computed, inject, OnInit, signal} from '@angular/core';
+import {afterNextRender, Component, computed, inject, Injector, OnInit, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {switchMap} from 'rxjs';
@@ -18,6 +18,7 @@ interface Credenciales extends AdminCreado {
 
 @Component({
   selector: 'app-empresas',
+  host: {'(document:keydown.escape)': 'cerrarDialogos()'},
   imports: [PanelShellComponent, MarcaAguaComponent, ReactiveFormsModule, RouterLink],
   template: `
     <app-panel-shell vitrina [ancho]="escritorio()" subtitle="Super admin" [links]="links">
@@ -36,7 +37,7 @@ interface Credenciales extends AdminCreado {
         <p class="alert-error mt-6" role="alert">{{ error() }}</p>
       }
 
-      @if (credenciales(); as c) {
+      @if (!adminDe() && credenciales(); as c) {
         <section class="my-4 grid gap-3 rounded-2xl bg-ok-soft p-5" aria-live="polite">
           <h2 class="text-lg font-semibold">{{ c.titulo }}</h2>
           @if (c.correoEnviado) {
@@ -81,8 +82,7 @@ interface Credenciales extends AdminCreado {
 
       @if (formAbierto()) {
         <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="my-4 rounded-2xl bg-[#F6F2EA] grid gap-5 p-5 sm:p-6">
-          <h2 class="text-lg font-semibold">{{ empresaParaAdmin() ? 'Administrador de ' + empresaParaAdmin()!.nombre : 'Nueva empresa' }}</h2>
-          @if (!empresaParaAdmin()) {
+          <h2 class="text-lg font-semibold">Nueva empresa</h2>
             <div class="grid gap-4 sm:grid-cols-2">
               <div class="field">
                 <label for="f-nombre">Nombre del negocio</label>
@@ -95,7 +95,6 @@ interface Credenciales extends AdminCreado {
                 <p class="hint" id="h-slug">Si lo dejas vacío, sale del nombre. Se puede cambiar después sin romper el link.</p>
               </div>
             </div>
-          }
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="field">
               <label for="f-admin">Nombre del administrador</label>
@@ -140,31 +139,30 @@ interface Credenciales extends AdminCreado {
                 <td><a class="inline-flex min-h-11 items-center text-muted underline-offset-2 hover:text-ink" [href]="e.linkPublico" target="_blank" rel="noopener">{{ e.linkPublico }}</a></td>
                 <td class="tabular-nums lg:text-right"><span class="lg:hidden">Productos: </span>{{ e.productos }}</td>
                 <td>
-                  <ul class="grid gap-1.5">
+                  <span class="mb-1 block text-sm text-muted lg:hidden">Administradores</span>
+                  <ul class="grid gap-0.5">
                     @for (a of e.administradores; track a.id) {
-                      <li class="flex flex-wrap items-center gap-x-4">
-                        <span [class.text-faint]="!a.activo" [class.line-through]="!a.activo">{{ a.email }}</span>
-                        @if (a.debeCambiarPassword && a.activo) {
-                          <span class="badge bg-warn-soft text-warn-ink">Contraseña temporal</span>
-                        }
-                        <button type="button" class="btn-link" (click)="toggleAdmin(a)">
-                          {{ a.activo ? 'Desactivar' : 'Activar' }}
-                        </button>
-                        @if (porRestablecer() === a.id) {
-                          <span class="inline-flex flex-wrap items-center gap-x-4">
-                            ¿Cambiarle la contraseña? Se cierran sus sesiones.
-                            <button type="button" class="btn-link text-danger" (click)="restablecer(a, e)">Sí, cambiar</button>
-                            <button type="button" class="btn-link" (click)="porRestablecer.set(null)">No</button>
+                      <li>
+                        <button type="button" class="-mx-2 flex min-h-12 w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-wash"
+                                (click)="abrirAdministrador(e, a)">
+                          <span class="min-w-0 flex-1">
+                            <span class="block truncate font-semibold" [class.text-faint]="!a.activo">{{ a.nombre }}</span>
+                            <span class="block truncate text-sm text-muted">{{ a.email }}</span>
                           </span>
-                        } @else if (a.activo) {
-                          <button type="button" class="btn-link" (click)="porRestablecer.set(a.id)">Nueva contraseña</button>
-                        }
+                          @if (!a.activo) {
+                            <span class="badge shrink-0 bg-wash text-muted">Sin acceso</span>
+                          } @else if (a.debeCambiarPassword) {
+                            <span class="badge shrink-0 bg-warn-soft text-warn-ink">Contraseña temporal</span>
+                          }
+                          <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                          <span class="sr-only">Editar</span>
+                        </button>
                       </li>
                     } @empty {
-                      <li class="text-faint">Sin administrador</li>
+                      <li class="py-1 text-faint">Sin administrador</li>
                     }
                   </ul>
-                  <button type="button" class="btn-link" (click)="abrirAdmin(e)">+ Agregar administrador</button>
+                  <button type="button" class="btn-link" (click)="abrirAdministrador(e, null)">+ Agregar administrador</button>
                 </td>
                 <td>
                   <span class="mr-3 lg:hidden">Activa</span>
@@ -184,6 +182,110 @@ interface Credenciales extends AdminCreado {
       </p>
       </div>
       </div>
+
+      @if (adminDe(); as d) {
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-start sm:p-4 sm:pt-[8vh]" (click)="$event.target === $event.currentTarget ? cerrarAdministrador() : null">
+          <section class="card grid max-h-[92dvh] w-full max-w-lg gap-5 overflow-y-auto rounded-b-none p-5 sm:rounded-b-2xl sm:p-6"
+                   role="dialog" aria-modal="true" aria-labelledby="d-admin">
+            <div>
+              <p class="text-sm text-muted">{{ d.empresa.nombre }}</p>
+              <h2 id="d-admin" class="text-xl font-semibold">{{ d.admin ? d.admin.nombre : 'Nuevo administrador' }}</h2>
+            </div>
+
+            @if (credenciales(); as c) {
+              <div class="grid gap-3" aria-live="polite">
+                <p class="font-semibold">{{ c.titulo }}</p>
+                @if (c.correoEnviado) {
+                  <p class="alert-ok">Le enviamos estos datos a {{ c.email }}.</p>
+                } @else if (c.correoError) {
+                  <p class="alert-error">No salió el correo: {{ c.correoError }} Entrégale los datos tú mismo.</p>
+                }
+                <dl class="grid gap-2 rounded-[10px] bg-wash p-4 text-sm sm:grid-cols-[150px_1fr]">
+                  <dt class="text-muted">Correo</dt><dd class="break-all font-semibold">{{ c.email }}</dd>
+                  <dt class="text-muted">Contraseña temporal</dt><dd class="font-mono text-base font-semibold">{{ c.passwordTemporal }}</dd>
+                </dl>
+                <p class="hint">Se muestra solo esta vez. Al entrar se le pide cambiarla.</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="btn" (click)="copiar(c)">{{ copiado() ? 'Copiado' : 'Copiar datos' }}</button>
+                  <button type="button" class="btn btn-dark" (click)="cerrarAdministrador()">Listo</button>
+                </div>
+              </div>
+            } @else {
+              <form [formGroup]="adminForm" (ngSubmit)="guardarAdministrador(d)" novalidate class="grid gap-4">
+                <div class="field">
+                  <label for="a-nombre">Nombre</label>
+                  <input class="input" id="a-nombre" formControlName="nombre" maxlength="120" autocomplete="off"
+                         [attr.aria-invalid]="invalido('nombre')" aria-describedby="e-a-nombre">
+                  <p class="err" id="e-a-nombre">{{ invalido('nombre') ? 'Escribe el nombre' : '' }}</p>
+                </div>
+                <div class="field">
+                  <label for="a-email">Correo</label>
+                  <input class="input" id="a-email" type="email" formControlName="email" maxlength="160" autocomplete="off"
+                         [attr.aria-invalid]="invalido('email')" aria-describedby="h-a-email e-a-email">
+                  <p class="hint" id="h-a-email">Es con el que entra al panel{{ d.admin ? '. Si lo cambias, desde ahora entra con el nuevo.' : '.' }}</p>
+                  <p class="err" id="e-a-email">{{ invalido('email') ? 'Escribe un correo válido' : '' }}</p>
+                </div>
+                @if (!d.admin) {
+                  @if (correoActivo()) {
+                    <label class="inline-flex items-center gap-3 font-semibold">
+                      <input type="checkbox" class="size-5 accent-[#1C1814]" formControlName="enviarCorreo">
+                      Enviarle su usuario y contraseña por correo
+                    </label>
+                  } @else {
+                    <p class="hint">Sin <a routerLink="/superadmin/correo" class="font-semibold text-ink underline">proveedor de correo</a>, la contraseña temporal te la mostramos para que se la entregues.</p>
+                  }
+                }
+                @if (errorAdmin()) { <p class="alert-error" role="alert">{{ errorAdmin() }}</p> }
+                <div class="flex flex-wrap gap-2">
+                  <button class="btn btn-dark" [disabled]="trabajando()">
+                    {{ trabajando() ? 'Guardando…' : d.admin ? 'Guardar cambios' : 'Crear administrador' }}
+                  </button>
+                  <button type="button" class="btn" (click)="cerrarAdministrador()">Cancelar</button>
+                </div>
+              </form>
+
+              @if (d.admin; as a) {
+                <div class="grid gap-2 border-t border-line pt-4">
+                  <h3 class="font-semibold">Acceso</h3>
+                  <label class="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-line p-3 hover:bg-wash">
+                    <span>
+                      <span class="block font-semibold">Puede entrar al panel</span>
+                      <span class="block text-sm text-muted">Si se lo quitas, se cierran sus sesiones. No se borra nada.</span>
+                    </span>
+                    <input type="checkbox" class="switch mt-1 shrink-0" role="switch" [checked]="a.activo" [disabled]="trabajando()"
+                           aria-label="Puede entrar al panel" (change)="cambiarAcceso(d, a, $event)">
+                  </label>
+                  <div class="grid gap-3 rounded-xl border border-line p-3">
+                    <div>
+                      <span class="block font-semibold">Contraseña</span>
+                      <span class="block text-sm text-muted">
+                        {{ a.debeCambiarPassword ? 'Todavía tiene la temporal.' : 'Ya puso la suya.' }}
+                        @if (a.activo) {
+                          Si la olvidó, genera una temporal nueva{{ correoActivo() ? ' y le llega por correo' : '' }}. Se cierran sus sesiones.
+                        } @else {
+                          Dale acceso primero para generarle una nueva.
+                        }
+                      </span>
+                    </div>
+                    @if (a.activo) {
+                      @if (confirmarClave()) {
+                        <div class="flex flex-wrap items-center gap-2">
+                          <button type="button" class="btn border-danger bg-danger text-white hover:bg-danger-ink" [disabled]="trabajando()" (click)="generarClave(d, a)">
+                            {{ trabajando() ? 'Generando…' : 'Sí, generar contraseña' }}
+                          </button>
+                          <button type="button" class="btn" (click)="confirmarClave.set(false)">No</button>
+                        </div>
+                      } @else {
+                        <button type="button" class="btn justify-self-start" (click)="confirmarClave.set(true)">Generar contraseña nueva</button>
+                      }
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </section>
+        </div>
+      }
 
       @if (modulosDe(); as e) {
         <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-start sm:p-4 sm:pt-[8vh]" (click)="$event.target === $event.currentTarget ? modulosDe.set(null) : null">
@@ -233,12 +335,17 @@ export class EmpresasComponent implements OnInit {
   readonly cargando = signal(true);
   readonly error = signal('');
   readonly formAbierto = signal(false);
-  readonly empresaParaAdmin = signal<Empresa | null>(null);
   readonly guardando = signal(false);
   readonly credenciales = signal<Credenciales | null>(null);
   readonly copiado = signal(false);
   readonly editando = signal<Empresa | null>(null);
-  readonly porRestablecer = signal<number | null>(null);
+  /** Ficha de un administrador (o uno nuevo, con admin en null). */
+  readonly adminDe = signal<{empresa: Empresa; admin: Administrador | null} | null>(null);
+  readonly errorAdmin = signal('');
+  readonly confirmarClave = signal(false);
+  readonly trabajando = signal(false);
+  private focoAntes: HTMLElement | null = null;
+  private readonly injector = inject(Injector);
   readonly modulosDe = signal<Empresa | null>(null);
   readonly modulos = signal<ModuloEmpresa[]>([]);
   readonly cambiandoModulo = signal<string | null>(null);
@@ -286,6 +393,12 @@ export class EmpresasComponent implements OnInit {
     enviarCorreo: [{value: false, disabled: true}]
   });
 
+  readonly adminForm = inject(FormBuilder).nonNullable.group({
+    nombre: ['', [Validators.required, Validators.maxLength(120)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(160)]],
+    enviarCorreo: [false]
+  });
+
   readonly editForm = inject(FormBuilder).nonNullable.group({
     nombre: ['', Validators.required],
     slug: ['']
@@ -302,34 +415,21 @@ export class EmpresasComponent implements OnInit {
     });
   }
 
+  /** Con el correo activo, enviar los datos viene marcado: es lo que se hace casi siempre. */
   abrirNueva(): void {
     this.editando.set(null);
-    this.empresaParaAdmin.set(null);
-    this.resetForm();
-  }
-
-  abrirAdmin(empresa: Empresa): void {
-    this.editando.set(null);
-    this.empresaParaAdmin.set(empresa);
-    this.resetForm();
-  }
-
-  /** Con el correo activo, enviar los datos viene marcado: es lo que se hace casi siempre. */
-  private resetForm(): void {
     this.form.reset({enviarCorreo: this.correoActivo()});
     this.formAbierto.set(true);
   }
 
   cerrarForm(): void {
     this.formAbierto.set(false);
-    this.empresaParaAdmin.set(null);
   }
 
   guardar(): void {
     const {nombre, slug, adminNombre, adminEmail, enviarCorreo} = this.form.getRawValue();
     const enviar = this.correoActivo() && enviarCorreo;
-    const destino = this.empresaParaAdmin();
-    if (!destino && !nombre.trim()) {
+    if (!nombre.trim()) {
       this.error.set('Escribe el nombre del negocio');
       return;
     }
@@ -341,14 +441,12 @@ export class EmpresasComponent implements OnInit {
     }
     this.guardando.set(true);
     this.error.set('');
-    // Primero la empresa (si es nueva) y después su administrador.
-    const empresa$ = destino
-      ? this.api.createAdmin(destino.id, adminNombre, adminEmail, enviar)
-      : this.api.create(nombre, slug.trim()).pipe(
-          switchMap(e => this.api.createAdmin(e.id, adminNombre, adminEmail, enviar)));
-    empresa$.subscribe({
+    // Primero la empresa y después su administrador.
+    this.api.create(nombre, slug.trim()).pipe(
+      switchMap(e => this.api.createAdmin(e.id, adminNombre, adminEmail, enviar))
+    ).subscribe({
       next: admin => {
-        this.credenciales.set({...admin, titulo: `Administrador de ${destino?.nombre ?? nombre.trim()} creado`});
+        this.credenciales.set({...admin, titulo: `Administrador de ${nombre.trim()} creado`});
         this.copiado.set(false);
         this.guardando.set(false);
         this.cerrarForm();
@@ -383,20 +481,6 @@ export class EmpresasComponent implements OnInit {
     });
   }
 
-  /** Con el correo activo, la contraseña nueva le llega por correo; si no, se muestra para entregarla. */
-  restablecer(admin: Administrador, empresa: Empresa): void {
-    this.porRestablecer.set(null);
-    this.error.set('');
-    this.api.restablecerPassword(admin.id, this.correoActivo()).subscribe({
-      next: r => {
-        this.credenciales.set({...r, titulo: `Contraseña nueva para ${r.email} (${empresa.nombre})`});
-        this.copiado.set(false);
-        this.cargar();
-      },
-      error: err => this.error.set(apiMessage(err))
-    });
-  }
-
   toggleEmpresa(empresa: Empresa, event: Event): void {
     const input = event.target as HTMLInputElement;
     const activa = input.checked;
@@ -409,10 +493,100 @@ export class EmpresasComponent implements OnInit {
     });
   }
 
-  toggleAdmin(admin: Administrador): void {
-    this.api.setUsuarioActivo(admin.id, !admin.activo).subscribe({
-      next: () => this.cargar(),
-      error: err => this.error.set(apiMessage(err))
+  abrirAdministrador(empresa: Empresa, admin: Administrador | null): void {
+    this.focoAntes = document.activeElement as HTMLElement | null;
+    this.credenciales.set(null);
+    this.errorAdmin.set('');
+    this.confirmarClave.set(false);
+    this.adminForm.reset({nombre: admin?.nombre ?? '', email: admin?.email ?? '', enviarCorreo: this.correoActivo()});
+    this.adminDe.set({empresa, admin});
+    // Después de pintar: antes de eso el campo no existe.
+    afterNextRender(() => document.getElementById('a-nombre')?.focus(), {injector: this.injector});
+  }
+
+  cerrarAdministrador(): void {
+    if (!this.adminDe()) return;
+    this.adminDe.set(null);
+    this.credenciales.set(null);
+    this.focoAntes?.focus();
+  }
+
+  cerrarDialogos(): void {
+    this.cerrarAdministrador();
+    this.modulosDe.set(null);
+  }
+
+  invalido(campo: 'nombre' | 'email'): boolean {
+    const c = this.adminForm.controls[campo];
+    return c.invalid && c.touched;
+  }
+
+  guardarAdministrador(d: {empresa: Empresa; admin: Administrador | null}): void {
+    this.adminForm.markAllAsTouched();
+    if (this.adminForm.invalid || this.trabajando()) {
+      setTimeout(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus());
+      return;
+    }
+    const {nombre, email, enviarCorreo} = this.adminForm.getRawValue();
+    this.trabajando.set(true);
+    this.errorAdmin.set('');
+    const listo = () => this.trabajando.set(false);
+    const fallo = (err: unknown) => { listo(); this.errorAdmin.set(apiMessage(err)); };
+    if (d.admin) {
+      this.api.updateAdmin(d.admin.id, nombre.trim(), email.trim()).subscribe({
+        next: () => { listo(); this.cargar(); this.cerrarAdministrador(); },
+        error: fallo
+      });
+    } else {
+      this.api.createAdmin(d.empresa.id, nombre.trim(), email.trim(), this.correoActivo() && enviarCorreo).subscribe({
+        next: admin => {
+          listo();
+          this.credenciales.set({...admin, titulo: `Administrador de ${d.empresa.nombre} creado`});
+          this.copiado.set(false);
+          this.cargar();
+        },
+        error: fallo
+      });
+    }
+  }
+
+  /** Se guarda al tocar el interruptor; si falla, vuelve a como estaba. */
+  cambiarAcceso(d: {empresa: Empresa; admin: Administrador | null}, a: Administrador, ev: Event): void {
+    const input = ev.target as HTMLInputElement, activo = input.checked;
+    this.trabajando.set(true);
+    this.errorAdmin.set('');
+    this.api.setUsuarioActivo(a.id, activo).subscribe({
+      next: () => {
+        this.trabajando.set(false);
+        this.confirmarClave.set(false);
+        this.adminDe.set({...d, admin: {...a, activo}});
+        this.cargar();
+      },
+      error: err => {
+        input.checked = !activo;
+        this.trabajando.set(false);
+        this.errorAdmin.set(apiMessage(err));
+      }
+    });
+  }
+
+  /** Con el correo activo, la contraseña nueva le llega por correo; si no, se muestra para entregarla. */
+  generarClave(d: {empresa: Empresa; admin: Administrador | null}, a: Administrador): void {
+    this.trabajando.set(true);
+    this.errorAdmin.set('');
+    this.api.restablecerPassword(a.id, this.correoActivo()).subscribe({
+      next: r => {
+        this.trabajando.set(false);
+        this.confirmarClave.set(false);
+        this.adminDe.set({...d, admin: {...a, debeCambiarPassword: true}});
+        this.credenciales.set({...r, titulo: `Contraseña nueva para ${a.nombre}`});
+        this.copiado.set(false);
+        this.cargar();
+      },
+      error: err => {
+        this.trabajando.set(false);
+        this.errorAdmin.set(apiMessage(err));
+      }
     });
   }
 

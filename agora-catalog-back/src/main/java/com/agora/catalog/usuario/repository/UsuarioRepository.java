@@ -69,6 +69,10 @@ public class UsuarioRepository {
                 """, Long.class, empresaId, nombre.trim(), email.trim(), passwordHash, rol.name(), debeCambiarPassword);
     }
 
+    public int update(long id, String nombre, String email) {
+        return jdbc.update("UPDATE main.usuario SET nombre = ?, email = ? WHERE id = ?", nombre, email, id);
+    }
+
     public void updatePassword(long id, String passwordHash) {
         jdbc.update("UPDATE main.usuario SET password_hash = ?, debe_cambiar_password = FALSE WHERE id = ?",
                 passwordHash, id);
