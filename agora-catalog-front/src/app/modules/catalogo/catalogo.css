@@ -493,9 +493,10 @@ html:has(.top){scroll-padding-top:84px}
 .cat-root .prow{gap:18px;max-width:1240px;margin:0 auto;padding:30px 4px 30px;scroll-padding-inline:0}
 /* aire para la sombra y la elevación */
   .cat-root .deco{position:absolute;z-index:1;display:block;height:auto;filter:drop-shadow(0 14px 16px rgba(60,40,20,.3))}
-.cat-root .deco-laurel{top:-62px;left:max(-64px,calc((100vw - 1440px)/2 - 64px));width:200px;transform:rotate(-28deg)}
-.cat-root .deco-perejil{top:6px;right:max(-34px,calc((100vw - 1440px)/2 - 34px));width:230px;transform:rotate(-16deg)}
-.cat-root .deco-laurel-b{right:max(-44px,calc((100vw - 1440px)/2 - 44px));bottom:-78px;width:190px;transform:scaleX(-1) rotate(-26deg)}
+/* Dentro de la franja clara: un adorno que se monta en el bloque oscuro de arriba se ve pegado encima. */
+  .cat-root .deco-laurel{top:10px;left:max(-40px,calc((100vw - 1440px)/2 - 40px));width:150px;transform:rotate(-38deg)}
+.cat-root .deco-perejil{top:4px;right:max(-26px,calc((100vw - 1440px)/2 - 26px));width:150px;transform:rotate(24deg)}
+.cat-root .deco-laurel-b{right:max(-34px,calc((100vw - 1440px)/2 - 34px));bottom:-60px;width:140px;transform:scaleX(-1) rotate(-30deg)}
 .cat-root .prow .pc{width:clamp(208px,calc((100% - 72px)/5),250px)}
 .cat-root .prow .pc-desc{display:-webkit-box}
 .cat-root .prow .pres{display:block}
