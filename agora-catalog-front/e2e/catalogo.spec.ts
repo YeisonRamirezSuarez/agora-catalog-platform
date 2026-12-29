@@ -46,6 +46,18 @@ test.describe('catálogo público', () => {
     await expect(page).toHaveURL(new RegExp(`${CATALOGO}/catalogo$`));
   });
 
+  test('en el inicio los favoritos van antes que los planes y una categoría abre el catálogo filtrado', async ({page, isMobile}) => {
+    await page.goto(CATALOGO);
+    const favoritos = page.getByRole('region', {name: 'Nuestros favoritos'});
+    await expect(favoritos.getByRole('article').first()).toBeVisible();
+    // Ahí todos son los más vendidos: la etiqueta no dice nada.
+    await expect(favoritos.getByText('Más vendido')).toHaveCount(0);
+    expect((await page.locator('#fv-h').boundingBox())!.y).toBeLessThan((await page.locator('#pl-h').boundingBox())!.y);
+    await expect(page.getByRole('contentinfo').getByRole('button', {name: 'Compartir catálogo'})).toBeVisible();
+    await page.getByRole('navigation', {name: isMobile ? 'Categorías' : 'Compra por categoría'}).getByRole('link').first().click();
+    await expect(page).toHaveURL(/\/catalogo\?cat=\d+$/);
+  });
+
   test('elegir un tramo de precio no sube la página', async ({page, isMobile}) => {
     test.skip(isMobile, 'en el celular los filtros van en una hoja');
     await page.goto(CATALOGO + '/catalogo');

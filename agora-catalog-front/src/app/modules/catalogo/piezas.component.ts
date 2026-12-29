@@ -44,7 +44,7 @@ export class PrecioComponent {
   readonly unidad = computed(() => this.p().variante || this.p().unidadVenta === 'UNIDAD' ? '' : UNIDADES[this.p().unidadVenta]);
 }
 
-/** Una sola etiqueta, en este orden: Agotado > Promo > Más vendido > Nuevo. */
+/** Una sola etiqueta, en este orden: Agotado > Promo > Más vendido > Nuevo. Sin «Más vendido» donde todos lo son. */
 @Component({
   selector: 'cat-etiqueta',
   template: `
@@ -52,7 +52,7 @@ export class PrecioComponent {
       <span class="tagb out">Agotado</span>
     } @else if (store.precios() && p().ofertaVigente) {
       <span class="tagb promo">Promo<span class="sr">, {{ p().descuento }}% menos</span></span>
-    } @else if (p().destacado) {
+    } @else if (masVendido() && p().destacado) {
       <span class="tagb best">Más vendido</span>
     } @else if (p().nuevo) {
       <span class="tagb new">Nuevo</span>
@@ -63,6 +63,7 @@ export class PrecioComponent {
 export class EtiquetaComponent {
   readonly store = inject(CatalogoStore);
   readonly p = input.required<Producto>();
+  readonly masVendido = input(true);
 }
 
 /** Cantidad antes de agregar al pedido (1 a 99): con − y +, o escrita con el teclado numérico. */
@@ -124,7 +125,7 @@ export class EnPedidoComponent {
   host: {'[class]': '"pc" + (p().disponible ? "" : " out")', role: 'article'},
   template: `
     @if (tieneEtiqueta()) {
-      <span class="pc-badge"><cat-etiqueta [p]="p()" /></span>
+      <span class="pc-badge"><cat-etiqueta [p]="p()" [masVendido]="masVendido()" /></span>
     }
     <button type="button" class="heart" [attr.aria-pressed]="store.esFavorito(p().id)"
             [attr.aria-label]="'Guardar ' + p().nombre + ' en favoritos'" (click)="store.toggleFavorito(p().id)">
@@ -167,6 +168,8 @@ export class EnPedidoComponent {
 export class TarjetaComponent {
   readonly store = inject(CatalogoStore);
   readonly p = input.required<Producto>();
+  /** En «Nuestros favoritos» del inicio todos son los más vendidos: la etiqueta no dice nada. */
+  readonly masVendido = input(true);
   readonly msg = computed(() => msgProducto(this.p()));
   readonly clave = computed(() => claveDe(this.p()));
   readonly enPedido = computed(() => this.store.cantidad(this.clave()));
@@ -174,7 +177,7 @@ export class TarjetaComponent {
   private readonly injector = inject(Injector);
   readonly tieneEtiqueta = computed(() => {
     const p = this.p();
-    return !p.disponible || (this.store.precios() && !!p.ofertaVigente) || p.destacado || p.nuevo;
+    return !p.disponible || (this.store.precios() && !!p.ofertaVigente) || (this.masVendido() && p.destacado) || p.nuevo;
   });
 
   /** Con otras presentaciones se abre su hoja para elegir cuál; si no, se agrega una unidad. */

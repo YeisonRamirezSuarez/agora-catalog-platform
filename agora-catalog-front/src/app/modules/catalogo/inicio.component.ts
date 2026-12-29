@@ -1,4 +1,4 @@
-import {afterRenderEffect, Component, computed, ElementRef, inject, input, signal, viewChild} from '@angular/core';
+import {afterRenderEffect, Component, computed, ElementRef, inject, input, viewChild} from '@angular/core';
 import {DomSanitizer} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
 
@@ -8,9 +8,7 @@ import {fachadaSvg, FLECHA_NOTA, OLA, selloSvg} from './fachadas';
 import {ICONO_SELLO, IconoComponent} from './icono.component';
 import {FotoComponent, TarjetaComponent} from './piezas.component';
 
-type Pestana = string; // 'todos' | 'ofertas' | 'mas' | 'c<id>'
-
-/** Inicio del catálogo: portada, sellos, categorías, planes, favoritos, franja y contacto. */
+/** Inicio del catálogo: portada, sellos, categorías, favoritos (precios antes que planes), planes, franja y contacto. */
 @Component({
   selector: 'cat-inicio',
   imports: [RouterLink, IconoComponent, FotoComponent, TarjetaComponent],
@@ -55,7 +53,37 @@ type Pestana = string; // 'todos' | 'ofertas' | 'mas' | 'c<id>'
             <cat-foto [src]="c.foto" /><span>{{ c.nombre }}</span>
           </a>
         }
+        @if (store.categorias().length > circulos().length) {
+          <a class="circle circle-all" [routerLink]="[store.base(), 'catalogo']">
+            <span class="ph"><svg catIcono="grid"></svg></span><span>Ver todas</span>
+          </a>
+        }
       </nav>
+
+      <section class="favs" aria-labelledby="fv-h">
+        <div class="favs-head">
+          <h2 class="script" id="fv-h">Nuestros favoritos</h2>
+          <div class="favs-act">
+            <a class="see-all" [routerLink]="[store.base(), 'catalogo']"><span class="sa-c">Ver todos</span><span class="sa-pc">Ver todo el catálogo</span><svg catIcono="arrow"></svg></a>
+            <button type="button" class="rail-btn" aria-label="Productos anteriores" (click)="desplazar(-1)"><svg catIcono="back"></svg></button>
+            <button type="button" class="rail-btn" aria-label="Más productos" (click)="desplazar(1)"><svg catIcono="chev"></svg></button>
+          </div>
+        </div>
+        <div class="prow" #fila>
+          @for (p of favoritos(); track p.id) { <cat-tarjeta [p]="p" [masVendido]="false" /> }
+        </div>
+        @if (store.categorias().length) {
+          <nav class="favs-cats" aria-labelledby="fc-h">
+            <h3 id="fc-h">Compra por categoría</h3>
+            @for (c of store.categorias().slice(0, 7); track c.id) {
+              <a class="cat-chip" [routerLink]="[store.base(), 'catalogo']" [queryParams]="{cat: c.id}">{{ c.nombre }} <small>{{ store.conteo().get(c.id) ?? 0 }}</small></a>
+            }
+            @if (store.categorias().length > 7) {
+              <a class="see-all" [routerLink]="[store.base(), 'catalogo']">Todas las categorías<svg catIcono="arrow"></svg></a>
+            }
+          </nav>
+        }
+      </section>
 
       @if (planes().length) {
         <section class="planes" aria-labelledby="pl-h">
@@ -80,30 +108,11 @@ type Pestana = string; // 'todos' | 'ofertas' | 'mas' | 'c<id>'
               </a>
             }
           </div>
+          @if (n.adornos) {
+            <img class="deco deco-laurel-b" src="catalogo/deco-laurel.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
+          }
         </section>
       }
-
-      <section class="favs" aria-labelledby="fv-h">
-        <div class="favs-head">
-          <h2 class="script" id="fv-h">Nuestros favoritos</h2>
-          <div class="chips" role="group" aria-label="Elegir qué productos ver">
-            @for (t of pestanas(); track t.k) {
-              <button type="button" class="chip" [attr.aria-pressed]="t.k === pestana()" (click)="elegir(t.k)">{{ t.texto }}</button>
-            }
-          </div>
-          <div class="favs-act">
-            <a class="see-all" [routerLink]="[store.base(), 'catalogo']" [queryParams]="verTodos()">Ver todos<svg catIcono="arrow"></svg></a>
-            <button type="button" class="rail-btn" aria-label="Productos anteriores" (click)="desplazar(-1)"><svg catIcono="back"></svg></button>
-            <button type="button" class="rail-btn" aria-label="Más productos" (click)="desplazar(1)"><svg catIcono="chev"></svg></button>
-          </div>
-        </div>
-        <div class="prow" #fila>
-          @for (p of favoritos(); track p.id) { <cat-tarjeta [p]="p" /> }
-        </div>
-        @if (n.adornos) {
-          <img class="deco deco-laurel-b" src="catalogo/deco-laurel.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
-        }
-      </section>
     </div>
 
     @if (store.franja(); as f) {
@@ -173,7 +182,6 @@ export class InicioComponent {
   readonly iconoSello = ICONO_SELLO;
   readonly ola = OLA;
   readonly flechaNota = FLECHA_NOTA;
-  readonly pestana = signal<Pestana>('todos');
   private readonly fila = viewChild<ElementRef<HTMLElement>>('fila');
   private readonly contacto = viewChild<ElementRef<HTMLElement>>('contacto');
 
@@ -201,37 +209,15 @@ export class InicioComponent {
     return n.fachada ? this.svg(fachadaSvg(n.fachada, n.nombre)) : '';
   });
 
-  /** Círculos de categorías (celular): cada uno con la foto de un producto de la categoría. */
-  readonly circulos = computed(() => this.store.categorias().map(c => {
+  /** Círculos de categorías (celular): las 8 primeras del orden del panel, cada una con la foto de un producto suyo. */
+  readonly circulos = computed(() => this.store.categorias().slice(0, 8).map(c => {
     const p = this.store.productos().find(x => x.categoriaId === c.id && (x.imagenThumbUrl || x.imagenUrl));
     return {id: c.id, nombre: c.nombre, foto: c.imagenUrl || p?.imagenThumbUrl || p?.imagenUrl || null};
   }));
 
   readonly planes = computed(() => this.store.data()!.colecciones);
 
-  readonly pestanas = computed(() => {
-    const ps = this.store.productos();
-    return [
-      {k: 'todos', texto: 'Todos'},
-      ...(this.store.precios() && this.store.enOferta().length ? [{k: 'ofertas', texto: 'Ofertas'}] : []),
-      ...(ps.some(p => p.destacado) ? [{k: 'mas', texto: 'Más pedidos'}] : []),
-      ...this.store.categorias().map(c => ({k: 'c' + c.id, texto: c.nombre})),
-    ];
-  });
-
-  readonly favoritos = computed(() => {
-    const k = this.pestana(), ps = this.store.productos();
-    const lista = k === 'ofertas' ? this.store.enOferta()
-      : k === 'mas' ? ps.filter(p => p.destacado)
-      : k.startsWith('c') ? ps.filter(p => p.categoriaId === +k.slice(1))
-      : porRelevancia(ps);
-    return lista.slice(0, 12);
-  });
-
-  readonly verTodos = computed(() => {
-    const k = this.pestana();
-    return k === 'ofertas' ? {promo: '1'} : k === 'mas' ? {mas: '1'} : k.startsWith('c') ? {cat: k.slice(1)} : {};
-  });
+  readonly favoritos = computed(() => porRelevancia(this.store.productos()).slice(0, 12));
 
   readonly resumenHorario = computed(() => resumenHorario(this.store.data()!.horario));
   readonly resumenDomicilio = computed(() => resumenDomicilio(this.store.negocio(), this.store.precios()));
@@ -244,11 +230,6 @@ export class InicioComponent {
   /** Cada frase en su línea, como en el prototipo ("Lunes a sábado... Domingos..."). */
   frases(s: string): string[] {
     return s.split('\n').flatMap(l => l.split(/(?<=\.) (?=[A-ZÁÉÍÓÚÑ])/));
-  }
-
-  elegir(k: Pestana): void {
-    this.pestana.set(k);
-    this.fila()?.nativeElement.scrollTo({left: 0});
   }
 
   desplazar(d: number): void {

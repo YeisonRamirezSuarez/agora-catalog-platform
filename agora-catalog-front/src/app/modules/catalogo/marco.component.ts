@@ -83,7 +83,7 @@ export class MarcaComponent {
           <svg catIcono="search"></svg>
         </button>
         @if (store.pedidos()) {
-          <button type="button" class="cart-btn" (click)="store.hoja.set({tipo: 'pedido'})">
+          <button type="button" class="cart-btn" [class.con-total]="store.precios() && store.unidades()" (click)="store.hoja.set({tipo: 'pedido'})">
             <span class="cart-ic" #icono>
               <svg catIcono="cart"></svg>
               <span class="cart-n" [hidden]="!store.unidades()">{{ store.unidades() }}</span>
@@ -121,32 +121,17 @@ export class CabeceraComponent {
   });
 }
 
-/** Pie oscuro: marca del negocio, menú, compartir y "Catálogo hecho con Agorá Catalog". */
+/**
+ * Pie de una línea de noche: «Compartir catálogo» y el crédito de Agorá. El cierre del inicio es la sección de contacto;
+ * nombre, lema y menú ya están en el encabezado.
+ */
 @Component({
   selector: 'cat-pie',
-  imports: [RouterLink, IconoComponent, MarcaComponent],
   host: {style: 'display:contents'},
   template: `
     <footer class="foot">
-      <div class="foot-in">
-        <div class="foot-brand">
-          <cat-marca />
-          @if (n().portadaSubtitulo) { <p>{{ n().portadaSubtitulo }}</p> }
-        </div>
-        <nav class="foot-nav" aria-labelledby="ft-nav">
-          <h3 id="ft-nav">Explora</h3>
-          @for (m of menu(); track m.clave) {
-            <a [routerLink]="m.ruta" [queryParams]="m.query">{{ m.texto }}</a>
-          }
-        </nav>
-        <div class="foot-share">
-          <h3>Comparte el catálogo</h3>
-          <p>Envíalo a tu familia o a tus amigos por WhatsApp o redes.</p>
-          <button type="button" class="btn foot-btn" (click)="store.compartir()"><svg catIcono="share"></svg>Compartir catálogo</button>
-        </div>
-      </div>
       <div class="foot-legal">
-        <span>© {{ anio }} {{ n().nombre }}.@if (!store.precios()) { Pregunta precios y disponibilidad por WhatsApp.}</span>
+        <span>© {{ anio }} {{ n().nombre }} · @if (!store.precios()) {Pregunta precios y disponibilidad por WhatsApp · }<button type="button" (click)="store.compartir()">Compartir catálogo</button></span>
         <span class="foot-made">Catálogo hecho con <img class="ec" src="assets/images/brand/logo-dark.svg" alt="Agorá Catalog" width="132" height="28"></span>
       </div>
     </footer>
@@ -155,6 +140,5 @@ export class CabeceraComponent {
 export class PieComponent {
   readonly store = inject(CatalogoStore);
   readonly n = this.store.negocio;
-  readonly menu = computed(() => menuCatalogo(this.store));
   readonly anio = new Date().getFullYear();
 }

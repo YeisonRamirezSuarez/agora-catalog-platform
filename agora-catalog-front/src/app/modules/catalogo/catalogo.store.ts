@@ -2,6 +2,8 @@ import {computed, DestroyRef, inject, Injectable, linkedSignal, signal} from '@a
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Router} from '@angular/router';
 
+import {escritorio} from '@app/shared/utils/escritorio';
+
 import {CatalogoPublico, Filtros, Hoja, Producto} from './catalogo.models';
 import {
   claveDe, deClave, efectivo, estadoHorario, FILTROS_VACIOS, filtrosAQuery, LineaPedido, MSG_GENERAL, norm, porRelevancia, tramosDePrecio, waHref
@@ -219,8 +221,11 @@ export class CatalogoStore {
   }
 
   /** "Busca salchichón, queso, …" con los primeros productos. */
-  readonly pistaBusqueda = computed(() => `Busca ${[...new Set(porRelevancia(this.productos())
-    .map(p => p.nombre.split(' ')[0].toLowerCase()))].slice(0, 4).join(', ')}…`);
+  /** El mismo corte del CSS del catálogo (960 px). */
+  private readonly ancho = escritorio(960);
+  /** En computador, ejemplos del catálogo; en el celular, «Busca un producto», que se lee completo (los ejemplos se cortaban). */
+  readonly pistaBusqueda = computed(() => this.ancho() ? `Busca ${[...new Set(porRelevancia(this.productos())
+    .map(p => p.nombre.split(' ')[0].toLowerCase()))].slice(0, 4).join(', ')}…` : 'Busca un producto');
 
   // ---------- Avisos y compartir ----------
 
