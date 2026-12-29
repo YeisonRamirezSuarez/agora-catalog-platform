@@ -2,7 +2,9 @@ import {afterRenderEffect, Component, computed, effect, ElementRef, inject, sign
 import {RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
-import {conPresentacion, cop, costoDomicilio, efectivo, mensajePedido, msgProducto, ORDENES, phone, plural, waHref} from './catalogo.util';
+import {
+  conPresentacion, cop, costoDomicilio, efectivo, FILTROS_VACIOS, mensajePedido, msgProducto, ORDENES, phone, plural, waHref
+} from './catalogo.util';
 import {FiltrosComponent} from './catalogo-page.component';
 import {IconoComponent} from './icono.component';
 import {menuCatalogo} from './marco.component';
@@ -186,8 +188,9 @@ import {CantidadComponent, EnPedidoComponent, EtiquetaComponent, FotoComponent, 
                   <cat-filtros />
                 </div>
               </div>
-              <div class="sheet-cta">
-                <button type="button" class="btn btn-brand" (click)="cerrar()">Ver {{ plural(store.resultados().length, 'resultado') }}</button>
+              <div class="sheet-cta f-foot">
+                <button type="button" class="btn f-clear" [disabled]="!store.activos() && store.filtros().orden === 'rel'" (click)="limpiar()">Limpiar</button>
+                <button #verBtn type="button" class="btn btn-brand" (click)="cerrar()">Ver {{ plural(store.resultados().length, 'producto') }}</button>
               </div>
             }
 
@@ -222,6 +225,7 @@ export class HojasComponent {
   readonly menu = computed(() => menuCatalogo(this.store));
   readonly ordenes = ORDENES;
   private readonly cerrarBtn = viewChild<ElementRef<HTMLButtonElement>>('cerrarBtn');
+  private readonly verBtn = viewChild<ElementRef<HTMLButtonElement>>('verBtn');
   private readonly direccion = viewChild<ElementRef<HTMLInputElement>>('direccion');
 
   /** Con domicilio configurado, el cliente elige cómo recibe el pedido. */
@@ -306,6 +310,13 @@ export class HojasComponent {
     if (!this.store.hoja()) return;
     this.store.hoja.set(null);
     if (history.state?.catHoja) history.back();
+  }
+
+  /** Quita filtros y orden (no la búsqueda ni la vista); el foco pasa a «Ver n productos», porque «Limpiar» se apaga. */
+  limpiar(): void {
+    const f = this.store.filtros();
+    this.store.filtrar({...FILTROS_VACIOS, q: f.q, lista: f.lista});
+    this.verBtn()?.nativeElement.focus();
   }
 
   /** El foco pasa a "Cerrar": «Vaciar» desaparece con las líneas. */

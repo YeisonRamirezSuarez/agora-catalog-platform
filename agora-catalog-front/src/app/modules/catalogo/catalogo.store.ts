@@ -3,7 +3,9 @@ import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Router} from '@angular/router';
 
 import {CatalogoPublico, Filtros, Hoja, Producto} from './catalogo.models';
-import {claveDe, deClave, efectivo, estadoHorario, FILTROS_VACIOS, filtrosAQuery, LineaPedido, MSG_GENERAL, norm, porRelevancia, waHref} from './catalogo.util';
+import {
+  claveDe, deClave, efectivo, estadoHorario, FILTROS_VACIOS, filtrosAQuery, LineaPedido, MSG_GENERAL, norm, porRelevancia, tramosDePrecio, waHref
+} from './catalogo.util';
 
 type Estado = 'cargando' | 'listo' | 'no-disponible' | 'error';
 /** Productos que la página de catálogo agrega con cada «Ver más productos». */
@@ -166,9 +168,13 @@ export class CatalogoStore {
 
   // ---------- Filtros de la página de catálogo ----------
 
-  readonly limites = computed<[number, number]>(() => {
-    const ps = this.productos().map(efectivo);
-    return ps.length ? [Math.floor(Math.min(...ps) / 1000) * 1000, Math.ceil(Math.max(...ps) / 1000) * 1000] : [0, 0];
+  /** Precio por tramos en los filtros (hasta, entre, desde), calculados con los precios de este catálogo. */
+  readonly tramos = computed(() => this.precios() ? tramosDePrecio(this.productos().map(efectivo)) : []);
+
+  /** Cuántos filtros hay puestos (el orden y la búsqueda no cuentan). */
+  readonly activos = computed(() => {
+    const f = this.filtros();
+    return (f.col ? 1 : 0) + f.cats.length + +f.promo + +f.mas + +f.disp + +f.favs + (f.min || f.max ? 1 : 0);
   });
 
   readonly resultados = computed(() => {

@@ -1,6 +1,7 @@
-import {Negocio, Producto} from './catalogo.models';
+import {Categoria, Negocio, Producto} from './catalogo.models';
 import {
-  cop, costoDomicilio, estadoHorario, filtrosAQuery, leerFiltros, mensajePedido, norm, phone, resumenDomicilio, resumenHorario
+  categoriasVisibles, cop, costoDomicilio, estadoHorario, filtrosAQuery, leerFiltros, mensajePedido, norm, phone, resumenDomicilio,
+  resumenHorario, textoPrecio, tramosDePrecio
 } from './catalogo.util';
 
 const queso = {
@@ -72,5 +73,30 @@ describe('catalogo.util', () => {
     expect(f.cats).toEqual([1, 3]);
     expect(filtrosAQuery(f)).toEqual({cat: '1,3', promo: '1', q: 'queso', orden: 'menor'});
     expect(leerFiltros({orden: 'raro'}).orden).toBe('rel');
+  });
+
+  it('arma tramos de precio por tercios del catálogo, con cortes redondos', () => {
+    // Tercios: 5.200 queda en 5.000 y 11.000 en 10.000.
+    expect(tramosDePrecio([220000, 150, 900, 2000, 4200, 5200, 6100, 7500, 9000, 11000, 13800, 30000]))
+      .toEqual([{min: 0, max: 5000}, {min: 5000, max: 10000}, {min: 10000, max: 0}]);
+    // Los dos tercios caen en el mismo corte: quedan dos tramos.
+    expect(tramosDePrecio([1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800])).toEqual([{min: 0, max: 1500}, {min: 1500, max: 0}]);
+    expect(tramosDePrecio([1000, 2000, 3000])).toEqual([]);
+    expect(tramosDePrecio(Array(9).fill(5000))).toEqual([]);
+    expect(tramosDePrecio([0, 0, 0, 0, 0, 0])).toEqual([]);
+    expect([textoPrecio(0, 5000), textoPrecio(5000, 10000), textoPrecio(10000, 0)])
+      .toEqual(['Hasta $5.000', '$5.000 a $10.000', 'Desde $10.000']);
+  });
+
+  it('muestra las primeras categorías, todas de la A a la Z o las que se buscan', () => {
+    const cats = ['Desechables', 'Lácteos', 'Bebidas', 'Quesos', 'Aseo'].map((nombre, i) => ({id: i + 1, nombre}) as Categoria);
+    const ver = (o: Partial<Parameters<typeof categoriasVisibles>[1]>) =>
+      categoriasVisibles(cats, {q: '', todas: false, cuantas: 2, elegidas: [], ...o}).map(c => c.nombre);
+    expect(ver({})).toEqual(['Desechables', 'Lácteos']);
+    // Una categoría elegida no se esconde aunque esté más abajo.
+    expect(ver({elegidas: [5]})).toEqual(['Desechables', 'Lácteos', 'Aseo']);
+    expect(ver({todas: true})).toEqual(['Aseo', 'Bebidas', 'Desechables', 'Lácteos', 'Quesos']);
+    expect(ver({q: ' lacte '})).toEqual(['Lácteos']);
+    expect(ver({q: 'zzz'})).toEqual([]);
   });
 });

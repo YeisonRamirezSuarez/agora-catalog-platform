@@ -1,4 +1,4 @@
-import {Filtros, Horario, Negocio, Presentacion, Producto, UnidadVenta} from './catalogo.models';
+import {Categoria, Filtros, Horario, Negocio, Presentacion, Producto, UnidadVenta} from './catalogo.models';
 
 export const UNIDADES: Record<UnidadVenta, string> = {
   UNIDAD: 'unidad', LIBRA: 'libra', KILO: 'kilo', GRAMOS: 'gramos', PAQUETE: 'paquete', CAJA: 'caja'
@@ -144,6 +144,35 @@ export const ORDENES: {valor: Filtros['orden']; texto: string}[] = [
   {valor: 'rel', texto: 'Más relevantes'}, {valor: 'menor', texto: 'Menor precio'},
   {valor: 'mayor', texto: 'Mayor precio'}, {valor: 'az', texto: 'Nombre de la A a la Z'}
 ];
+
+/** Un número redondo cercano (1; 1,5; 2; 3 o 5 por potencia de 10), para que los cortes de precio se lean solos. */
+const redondo = (x: number): number => {
+  const m = 10 ** Math.floor(Math.log10(x));
+  return [1, 1.5, 2, 3, 5, 10].reduce((a, b) => Math.abs(b * m - x) < Math.abs(a * m - x) ? b : a) * m;
+};
+
+/** Tramos de precio por tercios del catálogo, con cortes redondos; 0 es «sin límite». Pocos precios o todos iguales: ninguno. */
+export function tramosDePrecio(precios: number[]): {min: number; max: number}[] {
+  const ps = precios.filter(v => v > 0).sort((a, b) => a - b);
+  if (ps.length < 6) return [];
+  const cortes = [...new Set([redondo(ps[Math.floor(ps.length / 3)]), redondo(ps[Math.floor(ps.length * 2 / 3)])])]
+    .filter(c => c > ps[0] && c < ps[ps.length - 1]);
+  return cortes.length ? [0, ...cortes].map((min, i) => ({min, max: cortes[i] ?? 0})) : [];
+}
+
+export const textoPrecio = (min: number, max: number): string =>
+  min && max ? `${cop(min)} a ${cop(max)}` : max ? `Hasta ${cop(max)}` : `Desde ${cop(min)}`;
+
+/**
+ * Categorías de los filtros: las primeras `cuantas` en el orden del panel (más las elegidas, que no se esconden),
+ * todas de la A a la Z, o las que coinciden con la búsqueda.
+ */
+export function categoriasVisibles(cats: Categoria[], o: {q: string; todas: boolean; cuantas: number; elegidas: number[]}): Categoria[] {
+  const q = norm(o.q.trim()), az = (a: Categoria, b: Categoria) => a.nombre.localeCompare(b.nombre, 'es');
+  if (q) return cats.filter(c => norm(c.nombre).includes(q)).sort(az);
+  if (o.todas) return [...cats].sort(az);
+  return cats.filter((c, i) => i < o.cuantas || o.elegidas.includes(c.id));
+}
 
 export const FILTROS_VACIOS: Filtros = {
   cats: [], promo: false, mas: false, disp: false, favs: false, col: 0, q: '', min: 0, max: 0, orden: 'rel', lista: false

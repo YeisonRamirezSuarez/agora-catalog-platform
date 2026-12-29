@@ -46,21 +46,18 @@ test.describe('catálogo público', () => {
     await expect(page).toHaveURL(new RegExp(`${CATALOGO}/catalogo$`));
   });
 
-  test('mover el filtro de precio no sube la página', async ({page, isMobile}) => {
+  test('elegir un tramo de precio no sube la página', async ({page, isMobile}) => {
     test.skip(isMobile, 'en el celular los filtros van en una hoja');
     await page.goto(CATALOGO + '/catalogo');
-    const rango = page.getByLabel('Precio máximo');
-    // Sin catálogo pintado la página no alcanza a bajar y el control queda fuera de la pantalla.
-    await expect(rango).toBeVisible();
+    const tramo = page.getByRole('complementary', {name: 'Filtros'}).getByRole('group', {name: 'Precio'}).getByRole('button').first();
+    // Sin catálogo pintado la página no alcanza a bajar.
+    await expect(tramo).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 500));
     await page.waitForTimeout(300);
     const antes = await page.evaluate(() => window.scrollY);
-    expect(antes, 'la página bajó antes de mover el filtro').toBeGreaterThan(0);
-    const b = (await rango.boundingBox())!;
-    await page.mouse.move(b.x + b.width - 6, b.y + b.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, {steps: 8});
-    await page.mouse.up();
+    expect(antes, 'la página bajó antes de elegir el tramo').toBeGreaterThan(0);
+    await tramo.click();
+    await expect(tramo).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(/max=/);
     expect(Math.abs(await page.evaluate(() => window.scrollY) - antes)).toBeLessThan(40);
   });

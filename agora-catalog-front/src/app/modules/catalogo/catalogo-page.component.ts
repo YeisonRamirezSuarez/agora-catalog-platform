@@ -2,67 +2,87 @@ import {afterNextRender, afterRenderEffect, Component, computed, DestroyRef, Ele
 import {ActivatedRoute, RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
-import {cop, leerFiltros, lineas, ORDENES, plural} from './catalogo.util';
+import {categoriasVisibles, leerFiltros, lineas, ORDENES, plural, textoPrecio} from './catalogo.util';
 import {IconoComponent} from './icono.component';
 import {TarjetaComponent} from './piezas.component';
 
-/** Grupos de filtros: en computador van en la tarjeta de la izquierda; en celular, en la hoja "Filtros". */
+/**
+ * Grupos de filtros: en computador van en la columna de la izquierda (10 categorías); en celular, en la hoja
+ * «Filtrar y ordenar» (8). Lo que no filtra nada en este catálogo no se muestra.
+ */
 @Component({
   selector: 'cat-filtros',
+  imports: [IconoComponent],
   host: {style: 'display:contents'},
   template: `
     @let f = store.filtros();
-    @let lim = store.limites();
+    @let total = store.categorias().length;
     <div class="f-group">
-      <h3>Categoría</h3>
-      @for (c of store.categorias(); track c.id) {
-        <label class="f-check"><input type="checkbox" [checked]="f.cats.includes(c.id)" (change)="toggleCat(c.id)">{{ c.nombre }} <small>({{ cuenta(c.id) }})</small></label>
+      <h3>Categoría @if (total > cuantas()) { <small>{{ lista().length === total ? total : lista().length + ' de ' + total }}</small> }</h3>
+      @if (total > cuantas()) {
+        <label class="f-find"><svg catIcono="search"></svg><span class="sr">Buscar una categoría</span>
+          <input type="search" placeholder="Busca una categoría" autocomplete="off" enterkeyhint="search" [value]="buscar()" (input)="buscar.set($any($event.target).value)"></label>
+      }
+      @for (c of lista(); track c.id) {
+        <label class="f-check"><input type="checkbox" [checked]="f.cats.includes(c.id)" (change)="toggleCat(c.id)">{{ c.nombre }} <small>({{ store.conteo().get(c.id) ?? 0 }})</small></label>
+      } @empty {
+        <p class="f-none">Ninguna categoría con «{{ buscar().trim() }}».</p>
+      }
+      @if (total > cuantas() && !buscar().trim()) {
+        <button type="button" class="f-more" [attr.aria-expanded]="todas()" (click)="todas.set(!todas())">{{ todas() ? 'Ver menos' : 'Ver las ' + total + ' (A–Z)' }}<svg catIcono="chev"></svg></button>
       }
     </div>
-    @if (store.precios() && lim[1] > lim[0]) {
+    @if (store.tramos().length) {
       <div class="f-group">
         <h3>Precio</h3>
-        <p class="range-txt">{{ cop(f.min || lim[0]) }} - {{ cop(f.max || lim[1]) }}</p>
-        <div class="range">
-          <input type="range" [min]="lim[0]" [max]="lim[1]" step="500" [value]="f.min || lim[0]" aria-label="Precio mínimo" (input)="rango($any($event.target).value, null)">
-          <input type="range" [min]="lim[0]" [max]="lim[1]" step="500" [value]="f.max || lim[1]" aria-label="Precio máximo" (input)="rango(null, $any($event.target).value)">
+        <div class="f-pills" role="group" aria-label="Precio">
+          @for (t of store.tramos(); track t.min) {
+            <button type="button" class="f-pill" [attr.aria-pressed]="f.min === t.min && f.max === t.max" (click)="precio(t)">{{ textoPrecio(t.min, t.max) }}</button>
+          }
         </div>
       </div>
     }
-    @if (store.precios() && store.enOferta().length) {
-      <div class="f-group"><h3>Promociones</h3>
-        <label class="f-check"><input type="checkbox" [checked]="f.promo" (change)="store.filtrar({promo: !f.promo})">Solo promociones <small>({{ store.enOferta().length }})</small></label>
-      </div>
-    }
-    <div class="f-group"><h3>Disponibilidad</h3>
-      <label class="f-check"><input type="checkbox" [checked]="f.disp" (change)="store.filtrar({disp: !f.disp})">En stock <small>({{ disponibles() }})</small></label>
-    </div>
-    @if (store.favoritos().size) {
-      <div class="f-group"><h3>Favoritos</h3>
-        <label class="f-check"><input type="checkbox" [checked]="f.favs" (change)="store.filtrar({favs: !f.favs})">Mis favoritos <small>({{ store.favoritos().size }})</small></label>
+    @if (promos() || stock() || store.favoritos().size) {
+      <div class="f-group">
+        <h3>Mostrar</h3>
+        <div class="f-pills" role="group" aria-label="Mostrar">
+          @if (promos()) {
+            <button type="button" class="f-pill" [attr.aria-pressed]="f.promo" (click)="store.filtrar({promo: !f.promo})">Promociones <small>{{ promos() }}</small></button>
+          }
+          @if (stock()) {
+            <button type="button" class="f-pill" [attr.aria-pressed]="f.disp" (click)="store.filtrar({disp: !f.disp})">En stock <small>{{ disponibles() }}</small></button>
+          }
+          @if (store.favoritos().size) {
+            <button type="button" class="f-pill" [attr.aria-pressed]="f.favs" (click)="store.filtrar({favs: !f.favs})">Mis favoritos <small>{{ store.favoritos().size }}</small></button>
+          }
+        </div>
       </div>
     }
   `
 })
 export class FiltrosComponent {
   readonly store = inject(CatalogoStore);
-  readonly cop = cop;
+  readonly textoPrecio = textoPrecio;
+  /** Categorías a la vista antes de «Ver las N». */
+  readonly cuantas = input(8);
+  readonly todas = signal(false);
+  readonly buscar = signal('');
+  readonly lista = computed(() => categoriasVisibles(this.store.categorias(),
+    {q: this.buscar(), todas: this.todas(), cuantas: this.cuantas(), elegidas: this.store.filtros().cats}));
+  readonly promos = computed(() => this.store.precios() ? this.store.enOferta().length : 0);
   readonly disponibles = computed(() => this.store.productos().filter(p => p.disponible).length);
-
-  cuenta(cat: number): number {
-    return this.store.conteo().get(cat) ?? 0;
-  }
+  /** «En stock» solo cuando algo está agotado (o ya está puesto, para poder quitarlo). */
+  readonly stock = computed(() => this.disponibles() < this.store.productos().length || this.store.filtros().disp);
 
   toggleCat(id: number): void {
     const cats = this.store.filtros().cats;
     this.store.filtrar({cats: cats.includes(id) ? cats.filter(c => c !== id) : [...cats, id]});
   }
 
-  rango(min: string | null, max: string | null): void {
-    const [lo, hi] = this.store.limites(), f = this.store.filtros();
-    let a = min !== null ? +min : (f.min || lo), b = max !== null ? +max : (f.max || hi);
-    if (a > b) [a, b] = min !== null ? [b, b] : [a, a];
-    this.store.filtrar({min: a > lo ? a : 0, max: b < hi ? b : 0});
+  /** Tocar el tramo puesto lo quita. */
+  precio(t: {min: number; max: number}): void {
+    const f = this.store.filtros(), puesto = f.min === t.min && f.max === t.max;
+    this.store.filtrar({min: puesto ? 0 : t.min, max: puesto ? 0 : t.max});
   }
 }
 
@@ -99,7 +119,7 @@ export class FiltrosComponent {
           <button aria-label="Buscar"><svg catIcono="search"></svg></button>
         </form>
         <button type="button" class="btn filters-btn" (click)="store.hoja.set({tipo: 'filtros'})">
-          <svg catIcono="filter"></svg>Filtrar<span>{{ activos() ? ' (' + activos() + ')' : '' }}</span>
+          <svg catIcono="filter"></svg>Filtrar<span>{{ store.activos() ? ' (' + store.activos() + ')' : '' }}</span>
         </button>
         <select class="c-select" aria-label="Ordenar" (change)="store.filtrar({orden: $any($event.target).value})">
           @for (o of ordenes; track o.valor) { <option [value]="o.valor" [selected]="o.valor === f.orden">{{ o.texto }}</option> }
@@ -120,7 +140,7 @@ export class FiltrosComponent {
       </div>
       <div class="cat-layout">
         <aside class="filters" aria-label="Filtros">
-          <div class="f-card"><cat-filtros /></div>
+          <div class="f-card"><cat-filtros [cuantas]="10" /></div>
           @if (store.hayWhatsapp()) {
             <div class="help-card">
               <h3>¿No encuentras algo en específico?</h3>
@@ -237,13 +257,8 @@ export class CatalogoPageComponent {
 
   readonly ordenActual = computed(() => ORDENES.find(o => o.valor === this.store.filtros().orden)?.texto);
 
-  readonly activos = computed(() => {
-    const f = this.store.filtros();
-    return (f.col ? 1 : 0) + f.cats.length + +f.promo + +f.mas + +f.disp + +f.favs + (f.min || f.max ? 1 : 0);
-  });
-
   readonly chips = computed(() => {
-    const f = this.store.filtros(), [lo, hi] = this.store.limites(), L: {k: string; texto: string}[] = [];
+    const f = this.store.filtros(), L: {k: string; texto: string}[] = [];
     const col = this.store.data()?.colecciones.find(c => c.id === f.col);
     if (col) L.push({k: 'col', texto: col.nombre});
     for (const id of f.cats) {
@@ -254,7 +269,7 @@ export class CatalogoPageComponent {
     if (f.mas) L.push({k: 'mas', texto: 'Más pedidos'});
     if (f.disp) L.push({k: 'disp', texto: 'En stock'});
     if (f.favs) L.push({k: 'favs', texto: 'Mis favoritos'});
-    if (f.min || f.max) L.push({k: 'precio', texto: `${cop(f.min || lo)} - ${cop(f.max || hi)}`});
+    if (f.min || f.max) L.push({k: 'precio', texto: textoPrecio(f.min, f.max)});
     return L;
   });
 

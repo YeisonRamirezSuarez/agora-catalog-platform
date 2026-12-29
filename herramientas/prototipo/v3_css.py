@@ -266,27 +266,41 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .as-list .heart{left:66px;right:auto}
 .f-group{display:grid;gap:2px}
 .f-group h3{margin-bottom:6px;font-size:15px;font-weight:700}
+.f-group h3 small{margin-left:4px;color:var(--c-muted);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .f-check{display:flex;align-items:center;gap:10px;min-height:34px;font-size:14.5px;cursor:pointer}
 .f-check input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--brand)}
 .f-check small{color:var(--c-muted);font-size:13px}
 .f-pills{display:flex;flex-wrap:wrap;gap:8px}
 .f-pill{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--c-line);border-radius:999px;background:var(--paper);font-size:14.5px;font-weight:600;cursor:pointer}
+@media (hover:hover){.f-pill:hover{border-color:var(--c-ink)}}
 .f-pill input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .f-pill:has(:checked){border-color:var(--brand);background:var(--brand);color:#fff}
 .f-pill:has(:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
-.range{position:relative;height:30px;margin-top:2px}
-.range::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;border-radius:2px;background:var(--c-ink);transform:translateY(-50%)}
-.range input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
-.range input::-webkit-slider-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--c-ink);pointer-events:auto;cursor:pointer;-webkit-appearance:none}
-.range input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--c-ink);pointer-events:auto;cursor:pointer}
-.range-txt{color:var(--c-muted);font-size:14px;font-variant-numeric:tabular-nums}
-.help-card{display:grid;gap:8px;padding:22px 20px;border-radius:16px;background:var(--brand);color:#fff}
+/* Precio por tramos y «Mostrar»: pastillas que se prenden y se apagan (aria-pressed); tocar la puesta la quita. */
+.f-pill[aria-pressed=true]{border-color:var(--brand);background:var(--brand);color:#fff}
+.f-pill small{margin-left:6px;color:var(--c-muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.f-pill[aria-pressed=true] small{color:rgba(255,255,255,.78)}
+/* Con más categorías de las que se ven: buscar una, o «Ver las N (A–Z)». */
+.f-find{display:flex;align-items:center;gap:8px;height:40px;margin-bottom:6px;padding:0 12px;border:1px solid var(--c-line);border-radius:10px;background:#fff;color:var(--c-muted)}
+.f-find:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+.f-find svg{flex:none;width:16px;height:16px}
+.f-find input{flex:1;width:0;min-width:0;height:100%;padding:0;border:0;background:none;color:var(--c-ink);font-size:14.5px}
+.f-find input:focus{outline:none}
+.f-none{padding:6px 0;color:var(--c-muted);font-size:14px}
+.f-more{display:inline-flex;align-items:center;justify-self:start;gap:4px;min-height:40px;padding:0;border:0;background:none;color:var(--c-ink);font-size:14px;font-weight:700;text-decoration:underline;text-decoration-color:var(--c-line);text-underline-offset:3px}
+.f-more svg{width:16px;height:16px;transform:rotate(90deg);transition:transform .2s var(--ease)}
+.f-more[aria-expanded=true] svg{transform:rotate(-90deg)}
+.help-card{display:grid;gap:8px;padding:22px 16px;border-radius:16px;background:var(--brand);color:#fff}
 .help-card h3{font:600 21px/1.15 var(--serif)}
 .help-card p{color:rgba(255,255,255,.84);font-size:14px}
-.help-card .btn{justify-self:start;margin-top:6px;border-color:#fff;background:#fff;color:var(--c-ink)}
+.help-card .btn{justify-self:start;margin-top:6px;border-color:#fff;background:#fff;color:var(--c-ink);white-space:normal}
 .fsheet{display:grid;gap:22px;padding:56px 20px 20px}
 .fsheet h2{font:700 28px/1.1 var(--serif)}
 .f-body{display:grid;gap:22px}
+/* Pie de la hoja de filtros: «Limpiar» a la izquierda y «Ver n productos», que cambia con cada filtro, en el resto. */
+.f-foot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.f-foot.sheet-cta .f-clear{width:auto;padding:0 22px;border-color:var(--c-line);background:var(--paper);color:var(--c-ink)}
+.f-foot.sheet-cta .f-clear:disabled{color:var(--c-muted);cursor:default}
 
 /* Hojas del catálogo */
 .cat-sheet{background:var(--paper);color:var(--c-ink)}
@@ -513,7 +527,9 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   .view-tog button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--c-muted)}
   .view-tog button[aria-pressed=true]{background:var(--brand);color:#fff}
   .cat-layout{display:grid;grid-template-columns:250px minmax(0,1fr);align-items:start;gap:30px}
-  .filters{position:sticky;top:100px;display:grid;gap:18px}
+  /* La columna se desplaza sola: con muchas categorías, el precio y la ayuda por WhatsApp no quedan fuera de la pantalla.
+     Su barra va en el hueco hacia los resultados (margen negativo), para que las tarjetas conserven sus 250 px. */
+  .filters{position:sticky;top:100px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:18px;max-height:calc(100vh - 116px);margin-right:-14px;padding:1px 3px 1px 1px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--c-line) transparent;scrollbar-gutter:stable}
   .f-card{display:grid;gap:18px;padding:20px;border-radius:16px;background:var(--paper);box-shadow:0 0 0 1px rgba(33,28,22,.06)}
   .f-card .f-group + .f-group{padding-top:16px;border-top:1px solid var(--c-line)}
   .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
