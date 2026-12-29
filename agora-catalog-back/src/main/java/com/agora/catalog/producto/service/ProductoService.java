@@ -96,9 +96,14 @@ public class ProductoService {
         storage.borrar(f.imagenThumbUrl());
     }
 
+    /** Sin foto no se activa: en el catálogo saldría solo la inicial del nombre. */
     @Transactional
     public ProductoResponse setDisponible(long empresaId, long id, boolean disponible) {
-        if (repository.setDisponible(empresaId, id, disponible) == 0) throw noExiste();
+        Fila f = fila(empresaId, id);
+        if (disponible && f.imagenUrl() == null) {
+            throw new IllegalArgumentException("«" + f.nombre() + "» no tiene foto. Súbele una antes de activarlo.");
+        }
+        repository.setDisponible(empresaId, id, disponible);
         return get(empresaId, id);
     }
 
@@ -132,6 +137,7 @@ public class ProductoService {
     public ProductoResponse quitarImagen(long empresaId, long id) {
         Fila f = fila(empresaId, id);
         repository.setImagen(empresaId, id, null, null);
+        repository.setDisponible(empresaId, id, false); // sin foto queda agotado hasta que suban otra
         storage.borrar(f.imagenUrl());
         storage.borrar(f.imagenThumbUrl());
         return get(empresaId, id);

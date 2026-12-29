@@ -1,5 +1,5 @@
 import {NgTemplateOutlet} from '@angular/common';
-import {Component, computed, inject, input, OnInit, signal} from '@angular/core';
+import {Component, computed, effect, inject, input, OnInit, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
 
@@ -76,8 +76,9 @@ type GrupoPresentacion = ReturnType<typeof grupoPresentacion>;
               <p class="hint">Se ve al tocar el producto en el catálogo.</p>
             </div>
             <div class="flex flex-wrap gap-x-8 gap-y-1 sm:col-span-2">
-              <label class="inline-flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" class="switch" role="switch" formControlName="disponible"> Disponible</label>
+              <label class="inline-flex min-h-11 items-center gap-3 font-semibold" [class.text-muted]="!vista()"><input type="checkbox" class="switch" role="switch" formControlName="disponible" [attr.aria-describedby]="vista() ? null : 'p-disp-hint'"> Disponible</label>
               <label class="inline-flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" class="switch" role="switch" formControlName="destacado"> Marcar como «Más vendido»</label>
+              @if (!vista()) { <p class="hint w-full" id="p-disp-hint">Súbele una foto para poder activarlo.</p> }
             </div>
           </section>
         </ng-template>
@@ -213,6 +214,18 @@ export class ProductoFormComponent implements OnInit {
     presentaciones: this.fb.array<GrupoPresentacion>([]),
   });
 
+  /** Sin foto no se activa (el back también lo exige): el interruptor queda apagado hasta que haya una. */
+  private readonly sinFotoApagado = effect(() => {
+    const c = this.form.controls.disponible;
+    if (!this.vista()) {
+      c.setValue(false);
+      c.disable();
+    } else if (c.disabled) {
+      c.enable();
+      c.setValue(this.producto()?.disponible ?? true);
+    }
+  });
+
   get presentaciones() {
     return this.form.controls.presentaciones;
   }
@@ -314,7 +327,10 @@ export class ProductoFormComponent implements OnInit {
     const p = this.producto();
     if (!p) return;
     this.api.quitarFoto(p.id).subscribe({
-      next: actualizado => this.producto.set(actualizado),
+      next: actualizado => {
+        this.producto.set(actualizado);
+        if (p.disponible) this.aviso.set('Quitaste la foto: el producto quedó agotado hasta que subas otra.');
+      },
       error: err => this.error.set(apiMessage(err))
     });
   }

@@ -1,4 +1,4 @@
-import {afterNextRender, Component, computed, ElementRef, inject, input, signal, viewChild} from '@angular/core';
+import {afterRenderEffect, Component, computed, ElementRef, inject, input, signal, viewChild} from '@angular/core';
 import {DomSanitizer} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
 
@@ -178,8 +178,11 @@ export class InicioComponent {
   private readonly contacto = viewChild<ElementRef<HTMLElement>>('contacto');
 
   constructor() {
-    afterNextRender(() => {
-      if (this.irAContacto()) this.contacto()?.nativeElement.scrollIntoView({behavior: 'smooth'});
+    // Efecto y no solo el primer render: desde el inicio, Contáctanos cambia la ruta sin volver a crear la página.
+    afterRenderEffect(() => {
+      const seccion = this.irAContacto() ? this.contacto()?.nativeElement : undefined;
+      // Un turno después: el router cambia la URL justo al terminar y eso corta un desplazamiento suave ya empezado.
+      if (seccion) setTimeout(() => seccion.scrollIntoView({behavior: 'smooth'}));
     });
   }
 

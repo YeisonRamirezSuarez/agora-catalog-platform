@@ -497,6 +497,8 @@ html:has(.top){scroll-padding-top:84px}
   .cat-root .deco-laurel{top:10px;left:max(-40px,calc((100vw - 1440px)/2 - 40px));width:150px;transform:rotate(-38deg)}
 .cat-root .deco-perejil{top:4px;right:max(-26px,calc((100vw - 1440px)/2 - 26px));width:150px;transform:rotate(24deg)}
 .cat-root .deco-laurel-b{right:max(-34px,calc((100vw - 1440px)/2 - 34px));bottom:-60px;width:140px;transform:scaleX(-1) rotate(-30deg)}
+/* Las tarjetas por encima de las hojas: en pantallas medianas la hoja asoma detrás en vez de tapar el título. */
+  .cat-root .plan-rail{position:relative;z-index:2}
 .cat-root .prow .pc{width:clamp(208px,calc((100% - 72px)/5),250px)}
 .cat-root .prow .pc-desc{display:-webkit-box}
 .cat-root .prow .pres{display:block}

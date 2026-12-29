@@ -417,6 +417,8 @@ body:has(.sheet-bg) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto
   .deco-laurel{top:10px;left:max(-40px,calc((100vw - 1440px)/2 - 40px));width:150px;transform:rotate(-38deg)}
   .deco-perejil{top:4px;right:max(-26px,calc((100vw - 1440px)/2 - 26px));width:150px;transform:rotate(24deg)}
   .deco-laurel-b{right:max(-34px,calc((100vw - 1440px)/2 - 34px));bottom:-60px;width:140px;transform:scaleX(-1) rotate(-30deg)}
+  /* Las tarjetas por encima de las hojas: en pantallas medianas la hoja asoma detrás en vez de tapar el título. */
+  .plan-rail{position:relative;z-index:2}
   .prow .pc{width:clamp(208px,calc((100% - 72px)/5),250px)}
   .prow .pc-desc{display:-webkit-box}
   .prow .pres{display:block}

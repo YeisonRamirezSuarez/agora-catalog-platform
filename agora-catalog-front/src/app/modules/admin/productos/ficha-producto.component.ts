@@ -14,7 +14,7 @@ import {etiquetas} from '../ruta/ficha-venta.component';
       <a class="foto" tabindex="-1" aria-hidden="true" [routerLink]="['/admin/productos', p.id]">
         @if (p.imagenThumbUrl) { <img [src]="p.imagenThumbUrl" alt="" loading="lazy" [class.grayscale]="!p.disponible" [class.opacity-50]="!p.disponible"> }
         @else { <span [class.opacity-50]="!p.disponible">{{ p.nombre.charAt(0) }}</span> }
-        @if (!p.disponible) { <b class="agotado">Agotado</b> }
+        @if (!p.disponible) { <b class="agotado">{{ p.imagenUrl ? 'Agotado' : 'Sin foto' }}</b> }
       </a>
       <div class="flex flex-1 flex-col gap-2 pt-3">
         <h3 class="line-clamp-2 text-[17px] font-semibold leading-tight">{{ p.nombre }}</h3>
@@ -39,8 +39,8 @@ import {etiquetas} from '../ruta/ficha-venta.component';
                    [class.!border-ink]="nuevo()(p) !== null" [value]="texto()(p)" (input)="precio.emit({producto: p, campo: $any($event.target)})">
           </label>
           <label class="inline-flex min-h-11 shrink-0 items-center gap-2 text-[15px] font-medium">
-            <input type="checkbox" class="switch shrink-0" role="switch" [checked]="p.disponible" [attr.aria-label]="completo() + ' disponible'" (change)="disponible.emit({producto: p, evento: $event})">
-            <span class="max-lg:sr-only">{{ p.disponible ? 'Disponible' : 'Agotado' }}</span>
+            <input type="checkbox" class="switch shrink-0" role="switch" [checked]="p.disponible" [disabled]="!p.disponible && !p.imagenUrl" [attr.title]="!p.disponible && !p.imagenUrl ? 'Súbele una foto para activarlo' : null" [attr.aria-label]="completo() + ' disponible'" (change)="disponible.emit({producto: p, evento: $event})">
+            <span class="max-lg:sr-only">{{ p.disponible ? 'Disponible' : p.imagenUrl ? 'Agotado' : 'Sin foto' }}</span>
           </label>
         </div>
       </div>

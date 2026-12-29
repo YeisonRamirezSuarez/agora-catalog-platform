@@ -160,6 +160,26 @@ class PanelIntegrationTest {
     }
 
     @Test
+    void sinFotoNoSeActivaYQuitarLaFotoLoApaga() throws Exception {
+        long p = id(crearProducto(tokenA, catA, "Q-1", 10000, null));
+        mvc.perform(patch("/admin/productos/" + p + "/disponible").header("Authorization", tokenA)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"disponible\":false}")).andExpect(status().isOk());
+
+        mvc.perform(patch("/admin/productos/" + p + "/disponible").header("Authorization", tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"disponible\":true}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(containsString("foto")));
+
+        mvc.perform(multipart("/admin/productos/" + p + "/imagen").file(png("archivo", 60, 40)).header("Authorization", tokenA))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/admin/productos/" + p + "/disponible").header("Authorization", tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"disponible\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.disponible").value(true));
+
+        mvc.perform(delete("/admin/productos/" + p + "/imagen").header("Authorization", tokenA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.disponible").value(false));
+    }
+
+    @Test
     void categoriasConFranjaUnicaYSinBorrarLasQueTienenProductos() throws Exception {
         long combos = id(post("/admin/categorias").header("Authorization", tokenA).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"Combos\",\"activa\":true}"));
