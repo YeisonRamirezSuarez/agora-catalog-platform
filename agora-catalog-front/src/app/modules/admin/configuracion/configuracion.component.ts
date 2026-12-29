@@ -33,7 +33,7 @@ const SECCIONES: {id: string; nombre: string; titulo: string; ayuda: string; ico
   {id: 'negocio', nombre: 'Negocio', titulo: 'Tu negocio', ayuda: 'Cómo te llamas y dónde estás.', icono: 'store'},
   {id: 'horario', nombre: 'Horario', titulo: 'Horario de atención', ayuda: 'Tu catálogo dice si estás abierto.', icono: 'clock'},
   {id: 'domicilios', nombre: 'Domicilios', titulo: 'Domicilios', ayuda: 'Lo que el cliente ve en su pedido.', icono: 'pin'},
-  {id: 'whatsapp', nombre: 'WhatsApp', titulo: 'Números de WhatsApp', ayuda: 'A dónde llegan los pedidos. Hasta 3.', icono: 'wa'},
+  {id: 'whatsapp', nombre: 'WhatsApp', titulo: 'Números de WhatsApp', ayuda: 'El primero recibe los pedidos. Hasta 3.', icono: 'wa'},
   {id: 'catalogo', nombre: 'Catálogo', titulo: 'Página de catálogo', ayuda: 'Los textos que van arriba de tus productos.', icono: 'grid'},
   {id: 'sellos', nombre: 'Sellos', titulo: 'Sellos', ayuda: 'Frases cortas debajo de la portada. Hasta 4.', icono: 'award'},
   {id: 'visita', nombre: 'Tu local', titulo: 'Nos vemos en tu local', ayuda: 'El dibujo que acompaña tu dirección.', icono: 'heart'},

@@ -18,31 +18,32 @@ test.describe('catálogo público', () => {
     }
   });
 
-  test('el pedido sale por WhatsApp con el número elegido y el mensaje armado', async ({page}) => {
+  test('el pedido sale por WhatsApp al número de los pedidos, con el mensaje armado', async ({page}) => {
     await page.goto(CATALOGO + '/catalogo');
     await page.locator('.add').first().click();
     await page.locator('.cart-btn').click();
-    await page.getByRole('button', {name: 'Enviar pedido por WhatsApp'}).click();
 
-    // Javier tiene dos números: la hoja para elegir, con sus botones dentro de la tarjeta.
-    const hoja = page.getByRole('dialog', {name: 'Elegir número de WhatsApp'});
-    await expect(hoja.getByRole('heading', {name: '¿A qué número le escribes?'})).toBeVisible();
-    const numeros = hoja.locator('.wa-list a');
-    await expect(numeros).toHaveCount(2);
-    const caja = (await hoja.boundingBox())!;
-    for (const b of [await numeros.nth(0).boundingBox(), await numeros.nth(1).boundingBox()]) {
-      expect(b!.y + b!.height, 'el botón queda dentro de la hoja').toBeLessThanOrEqual(caja.y + caja.height);
-    }
-    const href = decodeURIComponent((await numeros.first().getAttribute('href'))!);
-    expect(href).toContain('https://wa.me/573163218276?text=');
-    expect(href).toContain('Hola, quiero hacer este pedido');
-
-    // El enlace abre WhatsApp (una pestaña nueva) y cuenta el pedido para las estadísticas.
+    // Javier tiene dos números: el pedido va al primero sin preguntar, abre WhatsApp en una pestaña nueva y cuenta
+    // para las estadísticas.
     const evento = page.waitForRequest(r => r.url().endsWith(`/api/public/catalogos/${HASH}/eventos`) && r.postData()!.includes('PEDIDO'));
     const pestana = page.context().waitForEvent('page');
-    await numeros.first().click();
+    await page.getByRole('button', {name: 'Enviar pedido por WhatsApp'}).click();
     await evento;
-    await (await pestana).close();
+    const wa = await pestana;
+    await wa.waitForURL(/wa\.me/);
+    const href = decodeURIComponent(wa.url());
+    expect(href).toContain('https://wa.me/573163218276?text=');
+    expect(href).toContain('Hola, quiero hacer este pedido');
+    await wa.close();
+  });
+
+  test('atrás cierra la hoja sin cambiar de página', async ({page}) => {
+    await page.goto(CATALOGO + '/catalogo');
+    await page.locator('.pc-hit').first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`${CATALOGO}/catalogo$`));
   });
 
   test('mover el filtro de precio no sube la página', async ({page, isMobile}) => {
@@ -70,7 +71,7 @@ test.describe('catálogo público', () => {
     await page.goto(`${CATALOGO}/catalogo?p=${producto.id}`);
     const hoja = page.getByRole('dialog', {name: producto.nombre});
     await expect(hoja.getByRole('heading', {name: producto.nombre})).toBeVisible();
-    await expect(hoja.getByRole('button', {name: 'Compartir este producto'})).toBeVisible();
+    await expect(hoja.getByRole('button', {name: 'Compartir', exact: true})).toBeVisible();
 
     // La vista previa de WhatsApp de ese link (la arma el backend).
     const html = await (await request.get(`${CATALOGO}/catalogo?p=${producto.id}`)).text();

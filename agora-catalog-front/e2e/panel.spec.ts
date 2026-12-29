@@ -91,9 +91,12 @@ test.describe('panel del negocio', () => {
 
       await hoja.getByText('Recoger en la tienda').click();
       await expect(hoja.locator('.o-linea')).toHaveCount(0);
+      const pestana = page.context().waitForEvent('page');
       await enviar.click();
-      const href = await page.getByRole('dialog', {name: 'Elegir número de WhatsApp'}).locator('.wa-list a').first().getAttribute('href');
-      expect(decodeURIComponent(href!)).toContain('Entrega: recojo en la tienda');
+      const wa = await pestana;
+      await wa.waitForURL(/wa\.me/);
+      expect(decodeURIComponent(wa.url())).toContain('Entrega: recojo en la tienda');
+      await wa.close();
     } finally {
       await domicilio(false);
     }
@@ -120,7 +123,7 @@ test.describe('panel del negocio', () => {
     await expect(hoja.locator('.price.big')).toContainText('$18.000');
     await hoja.getByText('Media libra').click();
     await expect(hoja.locator('.price.big')).toHaveText('$9.500');
-    await hoja.getByRole('button', {name: 'Agregar al pedido'}).click();
+    await hoja.getByRole('button', {name: 'Agregar · $9.500'}).click();
     await page.locator('.cart-btn').click();
     await expect(page.getByRole('dialog', {name: 'Mi pedido'}).locator('.oline').filter({hasText: 'Queso e2e por libra'}))
       .toContainText('Media libra');

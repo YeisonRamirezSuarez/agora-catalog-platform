@@ -139,6 +139,12 @@ export function resumenHorario(semana: Horario[]): string[] {
   });
 }
 
+/** Formas de ordenar la página de catálogo, con el texto que ve el cliente. */
+export const ORDENES: {valor: Filtros['orden']; texto: string}[] = [
+  {valor: 'rel', texto: 'Más relevantes'}, {valor: 'menor', texto: 'Menor precio'},
+  {valor: 'mayor', texto: 'Mayor precio'}, {valor: 'az', texto: 'Nombre de la A a la Z'}
+];
+
 export const FILTROS_VACIOS: Filtros = {
   cats: [], promo: false, mas: false, disp: false, favs: false, col: 0, q: '', min: 0, max: 0, orden: 'rel', lista: false
 };

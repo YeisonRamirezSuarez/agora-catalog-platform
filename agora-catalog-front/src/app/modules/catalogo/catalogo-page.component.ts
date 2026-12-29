@@ -1,8 +1,8 @@
-import {afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, input, signal, viewChild} from '@angular/core';
+import {afterNextRender, afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, Injector, input, signal, viewChild} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
-import {cop, leerFiltros, lineas, plural} from './catalogo.util';
+import {cop, leerFiltros, lineas, ORDENES, plural} from './catalogo.util';
 import {IconoComponent} from './icono.component';
 import {TarjetaComponent} from './piezas.component';
 
@@ -50,7 +50,7 @@ export class FiltrosComponent {
   readonly disponibles = computed(() => this.store.productos().filter(p => p.disponible).length);
 
   cuenta(cat: number): number {
-    return this.store.productos().filter(p => p.categoriaId === cat).length;
+    return this.store.conteo().get(cat) ?? 0;
   }
 
   toggleCat(id: number): void {
@@ -77,7 +77,6 @@ export class FiltrosComponent {
     <section class="cat-hero">
       @if (n.portadaUrl) { <img [src]="n.portadaUrl" alt=""> }
       <div class="cat-hero-in">
-        @if (n.catalogoTitulo) { <p class="eyebrow">Nuestro catálogo</p> }
         <h1>
           @if (n.catalogoTitulo) {
             @for (l of lineas(n.catalogoTitulo); track $index) { @if (!$first) {<br>}{{ l }} }
@@ -100,18 +99,24 @@ export class FiltrosComponent {
           <button aria-label="Buscar"><svg catIcono="search"></svg></button>
         </form>
         <button type="button" class="btn filters-btn" (click)="store.hoja.set({tipo: 'filtros'})">
-          <svg catIcono="filter"></svg>Filtros<span>{{ activos() ? ' (' + activos() + ')' : '' }}</span>
+          <svg catIcono="filter"></svg>Filtrar<span>{{ activos() ? ' (' + activos() + ')' : '' }}</span>
         </button>
-        <select class="c-select" aria-label="Ordenar" [value]="f.orden" (change)="store.filtrar({orden: $any($event.target).value})">
-          <option value="rel">Más relevantes</option>
-          <option value="menor">Menor precio</option>
-          <option value="mayor">Mayor precio</option>
-          <option value="az">Nombre de la A a la Z</option>
+        <select class="c-select" aria-label="Ordenar" (change)="store.filtrar({orden: $any($event.target).value})">
+          @for (o of ordenes; track o.valor) { <option [value]="o.valor" [selected]="o.valor === f.orden">{{ o.texto }}</option> }
         </select>
         <div class="view-tog" role="group" aria-label="Vista">
           <button type="button" aria-label="Cuadrícula" [attr.aria-pressed]="!f.lista" (click)="store.filtrar({lista: false})"><svg catIcono="grid"></svg></button>
           <button type="button" aria-label="Lista" [attr.aria-pressed]="f.lista" (click)="store.filtrar({lista: true})"><svg catIcono="list"></svg></button>
         </div>
+      </div>
+      <div #pastillas class="cat-chips" role="group" aria-label="Ver por categoría">
+        <button type="button" class="cat-chip" [attr.aria-pressed]="todo()" (click)="store.ver('todo')">Todo <small>{{ store.productos().length }}</small></button>
+        @if (store.favoritos().size) {
+          <button type="button" class="cat-chip" [attr.aria-pressed]="f.favs" (click)="store.ver('favs')"><svg catIcono="heart"></svg>Mis favoritos <small>{{ store.favoritos().size }}</small></button>
+        }
+        @for (c of store.categorias(); track c.id) {
+          <button type="button" class="cat-chip" [attr.aria-pressed]="f.cats.includes(c.id)" (click)="store.ver(c.id)">{{ c.nombre }} <small>{{ store.conteo().get(c.id) }}</small></button>
+        }
       </div>
       <div class="cat-layout">
         <aside class="filters" aria-label="Filtros">
@@ -126,7 +131,8 @@ export class FiltrosComponent {
         </aside>
         <div>
           <div class="res-head">
-            <p id="rcount" aria-live="polite">{{ plural(store.resultados().length, 'resultado') }}</p>
+            <p id="rcount" aria-live="polite">{{ plural(store.resultados().length, 'producto') }}</p>
+            <button type="button" class="orden-btn" (click)="store.hoja.set({tipo: 'filtros'})">Orden: <b>{{ ordenActual() }}</b></button>
             <div class="active-f">
               @for (c of chips(); track c.k) {
                 <button type="button" class="fchip" [attr.aria-label]="'Quitar el filtro ' + c.texto" (click)="quitar(c.k)">{{ c.texto }}<svg catIcono="x"></svg></button>
@@ -134,7 +140,7 @@ export class FiltrosComponent {
             </div>
           </div>
           <div #grilla [class]="'grid' + (f.lista ? ' as-list' : '')">
-            @for (p of store.resultados(); track p.id) { <cat-tarjeta [p]="p" /> }
+            @for (p of store.visibles(); track p.id) { <cat-tarjeta [p]="p" /> }
             @if (store.resultados().length) {
               @if (mostrarPasos()) {
                 <aside class="how" [class.wide]="libres() > 1" [style.grid-column]="'span ' + (libres() || 1)" aria-label="Cómo pedir">
@@ -155,6 +161,12 @@ export class FiltrosComponent {
               </div>
             }
           </div>
+          @if (store.visibles().length < store.resultados().length) {
+            <div class="tanda">
+              <p>Mostrando {{ store.visibles().length }} de {{ store.resultados().length }}</p>
+              <button type="button" class="btn tanda-btn" (click)="verMas()">Ver más productos</button>
+            </div>
+          }
         </div>
       </div>
     </div>
@@ -167,9 +179,12 @@ export class CatalogoPageComponent {
   readonly enfocar = input(0);
   readonly lineas = lineas;
   readonly plural = plural;
+  readonly ordenes = ORDENES;
+  private readonly injector = inject(Injector);
   readonly msgBusco = 'Hola, busco un producto que no encontré en el catálogo.';
   private readonly grilla = viewChild<ElementRef<HTMLElement>>('grilla');
   private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
+  private readonly pastillas = viewChild<ElementRef<HTMLElement>>('pastillas');
   /** Celdas vacías en la última fila de la cuadrícula. */
   readonly libres = signal(0);
 
@@ -187,11 +202,11 @@ export class CatalogoPageComponent {
       const el = this.grilla()?.nativeElement;
       if (!el) return;
       const cols = getComputedStyle(el).gridTemplateColumns.split(' ').length;
-      this.libres.set((cols - this.store.resultados().length % cols) % cols);
+      this.libres.set((cols - this.store.visibles().length % cols) % cols);
     };
     const ro = new ResizeObserver(medir);
     afterRenderEffect(() => {
-      this.store.resultados();
+      this.store.visibles();
       const el = this.grilla()?.nativeElement;
       if (el) {
         ro.observe(el);
@@ -201,11 +216,26 @@ export class CatalogoPageComponent {
     afterRenderEffect(() => {
       if (this.enfocar()) this.buscador()?.nativeElement.focus({preventScroll: true});
     });
+    // La pastilla puesta queda a la vista aunque se haya elegido en otra parte (el inicio o la hoja de filtros).
+    afterRenderEffect(() => {
+      this.store.filtros();
+      const fila = this.pastillas()?.nativeElement, el = fila?.querySelector<HTMLElement>('[aria-pressed=true]');
+      if (fila && el && (el.offsetLeft < fila.scrollLeft || el.offsetLeft + el.offsetWidth > fila.scrollLeft + fila.clientWidth)) {
+        fila.scrollLeft = el.offsetLeft - 16;
+      }
+    });
     inject(DestroyRef).onDestroy(() => ro.disconnect());
   }
 
-  readonly mostrarPasos = computed(() =>
-    this.store.pedidos() && this.store.hayWhatsapp() && !this.store.filtros().lista && this.libres() > 0);
+  readonly mostrarPasos = computed(() => this.store.pedidos() && this.store.hayWhatsapp() && !this.store.filtros().lista
+    && this.libres() > 0 && this.store.visibles().length === this.store.resultados().length);
+
+  readonly todo = computed(() => {
+    const f = this.store.filtros();
+    return !f.cats.length && !f.favs && !f.col;
+  });
+
+  readonly ordenActual = computed(() => ORDENES.find(o => o.valor === this.store.filtros().orden)?.texto);
 
   readonly activos = computed(() => {
     const f = this.store.filtros();
@@ -234,6 +264,13 @@ export class CatalogoPageComponent {
     else if (k === 'precio') this.store.filtrar({min: 0, max: 0});
     else if (k === 'col') this.store.filtrar({col: 0});
     else this.store.filtrar({[k]: false});
+  }
+
+  /** El foco pasa al primer producto nuevo: con teclado o lector de pantalla se sigue desde ahí. */
+  verMas(): void {
+    const primero = this.store.visibles().length;
+    this.store.verMas();
+    afterNextRender(() => this.grilla()?.nativeElement.querySelectorAll<HTMLElement>('.pc-hit')[primero]?.focus(), {injector: this.injector});
   }
 
   limpiar(): void {

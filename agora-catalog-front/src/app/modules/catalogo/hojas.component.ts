@@ -2,11 +2,11 @@ import {afterRenderEffect, Component, computed, effect, ElementRef, inject, sign
 import {RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
-import {conPresentacion, cop, costoDomicilio, efectivo, mensajePedido, msgProducto, phone, plural, waHref} from './catalogo.util';
+import {conPresentacion, cop, costoDomicilio, efectivo, mensajePedido, msgProducto, ORDENES, phone, plural, waHref} from './catalogo.util';
 import {FiltrosComponent} from './catalogo-page.component';
 import {IconoComponent} from './icono.component';
 import {menuCatalogo} from './marco.component';
-import {CantidadComponent, EtiquetaComponent, FotoComponent, PrecioComponent} from './piezas.component';
+import {CantidadComponent, EnPedidoComponent, EtiquetaComponent, FotoComponent, PrecioComponent} from './piezas.component';
 
 /**
  * Hojas del catálogo: producto abierto, Mi pedido, menú, filtros y elegir número de WhatsApp. En celular
@@ -14,8 +14,8 @@ import {CantidadComponent, EtiquetaComponent, FotoComponent, PrecioComponent} fr
  */
 @Component({
   selector: 'cat-hojas',
-  imports: [RouterLink, IconoComponent, FotoComponent, PrecioComponent, EtiquetaComponent, CantidadComponent, FiltrosComponent],
-  host: {style: 'display:contents', '(document:keydown.escape)': 'cerrar()'},
+  imports: [RouterLink, IconoComponent, FotoComponent, PrecioComponent, EtiquetaComponent, CantidadComponent, EnPedidoComponent, FiltrosComponent],
+  host: {style: 'display:contents', '(document:keydown.escape)': 'cerrar()', '(window:popstate)': 'store.hoja.set(null)'},
   template: `
     @if (store.hoja(); as h) {
       <div class="sheet-bg" (click)="$event.target === $event.currentTarget ? cerrar() : null">
@@ -27,49 +27,64 @@ import {CantidadComponent, EtiquetaComponent, FotoComponent, PrecioComponent} fr
               @if (producto(); as p) {
                 <span class="grab" aria-hidden="true"></span>
                 <div class="sheet-scroll">
-                  <span class="pc-badge"><cat-etiqueta [p]="elegido()!" /></span>
-                  <cat-foto clase="sheet-ph" [src]="p.imagenUrl ?? p.imagenThumbUrl" />
+                  <div class="ps-ph">
+                    <span class="pc-badge"><cat-etiqueta [p]="elegido()!" /></span>
+                    <cat-foto clase="sheet-ph" [src]="p.imagenUrl ?? p.imagenThumbUrl" />
+                  </div>
                   <div class="ps-body">
                     <h2>{{ p.nombre }}</h2>
+                    <p class="ps-meta">
+                      @if (opciones().length === 1 && p.presentacion) { <span>{{ p.presentacion }} · </span> }
+                      @if (categoria(); as c) {
+                        <a [routerLink]="[store.base(), 'catalogo']" [queryParams]="{cat: c.id}" [replaceUrl]="true" (click)="store.hoja.set(null)">Ver más de {{ c.nombre }}</a>
+                      }
+                    </p>
                     @if (opciones().length > 1) {
                       <div class="ps-vars" role="radiogroup" aria-label="Presentación">
                         @for (o of opciones(); track o.presentacion; let i = $index) {
                           <label><input type="radio" name="presentacion" [checked]="i === variante()" (change)="variante.set(i)"><b>{{ o.presentacion }}</b>@if (store.precios()) {<small>{{ cop(o.precioFinal ?? 0) }}</small>}</label>
                         }
                       </div>
-                    } @else if (p.presentacion) { <p class="muted">{{ p.presentacion }}</p> }
+                    }
                     @if (p.disponible) { <cat-precio [p]="elegido()!" clase="price big" /> }
                     @if (p.descripcion) { <p class="ps-desc">{{ p.descripcion }}</p> }
-                    <button type="button" class="ps-share" (click)="store.compartir(p)"><svg catIcono="share"></svg>Compartir este producto</button>
                   </div>
                 </div>
-                @if ((store.pedidos() && p.disponible) || store.hayWhatsapp()) {
-                  <div class="ps-foot">
-                    @if (store.pedidos() && p.disponible) {
-                      <div class="ps-buy">
-                        <cat-cantidad clase="big" #cant />
-                        <button type="button" class="btn btn-brand" (click)="store.agregar(elegido()!, cant.n()); cerrar()"><svg catIcono="cart"></svg>Agregar al pedido</button>
-                      </div>
-                    }
+                <div class="ps-foot">
+                  @if (store.pedidos() && p.disponible) {
+                    <div class="ps-buy">
+                      <cat-cantidad clase="big" #cant />
+                      <button type="button" class="btn btn-brand" (click)="store.agregar(elegido()!, cant.n()); cerrar()"><svg catIcono="cart"></svg>{{ textoAgregar(cant.n()) }}</button>
+                    </div>
+                  }
+                  <div class="ps-two">
                     @if (store.hayWhatsapp()) {
-                      <a [class]="store.pedidos() && p.disponible ? 'ps-ask' : 'btn btn-brand ps-ask-btn'" [href]="store.hrefWhatsapp(msgProducto(elegido()!))"
-                         target="_blank" rel="noopener" (click)="elegirNumero($event, msgProducto(elegido()!))">
-                        <svg catIcono="wa"></svg>{{ p.disponible ? 'Preguntar por WhatsApp' : 'Preguntar cuándo llega' }}
+                      <a [class]="'btn ' + (store.pedidos() && p.disponible ? 'ps-ghost' : 'btn-brand ps-ask-btn')" [href]="store.hrefWhatsapp(msgProducto(elegido()!))"
+                         target="_blank" rel="noopener" (click)="elegirNumero($event, msgProducto(elegido()!))"
+                         [attr.aria-label]="(p.disponible ? 'Preguntar' : 'Preguntar cuándo llega') + ' por WhatsApp'">
+                        <svg catIcono="wa"></svg>{{ p.disponible ? 'Preguntar' : 'Preguntar cuándo llega' }}
                       </a>
                     }
+                    <button type="button" class="btn ps-ghost" (click)="store.compartir(p)"><svg catIcono="share"></svg>Compartir</button>
                   </div>
-                }
+                </div>
               }
             }
 
             @case ('pedido') {
               <div class="sheet-scroll">
                 <div class="order" id="order">
-                  <h2>Mi pedido</h2>
+                  <div class="o-head">
+                    <h2>Mi pedido</h2>
+                    @if (store.unidades()) {
+                      <p class="muted">{{ plural(store.unidades(), 'producto') }}</p>
+                      <button type="button" class="btn link o-vaciar" (click)="vaciar()">Vaciar</button>
+                    }
+                  </div>
                   @if (!store.lineas().length) {
                     <div class="o-empty">
-                      <p>Tu pedido está vacío. Suma productos con el botón del carrito.</p>
-                      <a class="btn" [routerLink]="[store.base(), 'catalogo']" (click)="cerrar()">Explorar el catálogo</a>
+                      <p>Tu pedido está vacío. Suma productos con el botón «Agregar».</p>
+                      <a class="btn" [routerLink]="[store.base(), 'catalogo']" [replaceUrl]="true" (click)="store.hoja.set(null)">Explorar el catálogo</a>
                     </div>
                   } @else {
                     <ul class="olines">
@@ -80,32 +95,35 @@ import {CantidadComponent, EtiquetaComponent, FotoComponent, PrecioComponent} fr
                             <b>{{ l.producto.nombre }}</b>
                             @if (l.producto.presentacion) { <span class="muted">{{ l.producto.presentacion }}</span> }
                             @if (store.precios()) {
-                              <span class="oline-sub">{{ cop(efectivo(l.producto) * l.cantidad) }}@if (l.cantidad > 1) {<small> ({{ cop(efectivo(l.producto)) }} cada uno)</small>}</span>
+                              @if (l.cantidad > 1) { <small class="oline-x">{{ l.cantidad }} × {{ cop(efectivo(l.producto)) }}</small> }
+                              <span class="oline-sub">{{ cop(efectivo(l.producto) * l.cantidad) }}</span>
                             }
                           </div>
-                          <div class="qty sm" role="group" [attr.aria-label]="'Cantidad de ' + l.producto.nombre">
-                            <button type="button" [attr.aria-label]="l.cantidad === 1 ? 'Quitar ' + l.producto.nombre : 'Uno menos'"
-                                    (click)="store.setCantidad(l.clave, l.cantidad - 1)">
-                              <svg [catIcono]="l.cantidad === 1 ? 'trash' : 'minus'"></svg>
-                            </button>
-                            <output>{{ l.cantidad }}</output>
-                            <button type="button" aria-label="Uno más" [disabled]="l.cantidad >= 99"
-                                    (click)="store.setCantidad(l.clave, l.cantidad + 1)"><svg catIcono="plus"></svg></button>
-                          </div>
+                          <cat-en-pedido [clave]="l.clave" [nombre]="l.producto.nombre" clase="sm" />
                         </li>
                       }
                     </ul>
+                    <form class="o-form" id="o-form" novalidate (submit)="enviar($event)">
+                      @if (store.negocio().domicilioActivo) {
+                        <div class="o-modo" role="radiogroup" aria-label="¿Cómo recibes tu pedido?">
+                          <label><input type="radio" name="modo" value="domicilio" [checked]="modo() === 'domicilio'" (change)="modo.set('domicilio')"><svg catIcono="moto"></svg>Domicilio</label>
+                          <label><input type="radio" name="modo" value="recoger" [checked]="modo() === 'recoger'" (change)="modo.set('recoger')"><svg catIcono="store"></svg>Recoger en la tienda</label>
+                        </div>
+                      }
+                      <div class="o-fields">
+                        <label>Tu nombre (opcional)<input class="input" name="nombre" autocomplete="name" placeholder="Ej.: Rosa"></label>
+                        @if (!store.negocio().domicilioActivo) {
+                          <label>Dirección, o «paso a recoger» (opcional)<input class="input" name="entrega" autocomplete="street-address" placeholder="Calle, número y barrio"></label>
+                        } @else if (modo() === 'domicilio') {
+                          <label>Dirección para el domicilio<input #direccion class="input" name="entrega" autocomplete="street-address" placeholder="Calle, número y barrio" required></label>
+                        }
+                      </div>
+                    </form>
                   }
                 </div>
               </div>
               @if (store.unidades()) {
                 <div class="order-foot">
-                  @if (store.negocio().domicilioActivo) {
-                    <div class="o-modo" role="radiogroup" aria-label="¿Cómo recibes tu pedido?">
-                      <label><input type="radio" name="modo" value="domicilio" [checked]="modo() === 'domicilio'" (change)="modo.set('domicilio')"><svg catIcono="moto"></svg>Domicilio</label>
-                      <label><input type="radio" name="modo" value="recoger" [checked]="modo() === 'recoger'" (change)="modo.set('recoger')"><svg catIcono="store"></svg>Recoger en la tienda</label>
-                    </div>
-                  }
                   <div id="o-sum">
                     @if (store.precios()) {
                       @if (envio() !== undefined) {
@@ -127,22 +145,11 @@ import {CantidadComponent, EtiquetaComponent, FotoComponent, PrecioComponent} fr
                       @if (!e.abierto) { <p class="o-aviso">Ahora está cerrado: puedes enviar tu pedido y te responden cuando abran ({{ e.texto }}).</p> }
                     }
                   </div>
-                  <form class="o-form" id="o-form" novalidate (submit)="enviar($event)">
-                    <div class="o-fields">
-                      <label>Tu nombre (opcional)<input class="input" name="nombre" autocomplete="name"></label>
-                      @if (!store.negocio().domicilioActivo) {
-                        <label>Dirección, o «paso a recoger» (opcional)<input class="input" name="entrega" autocomplete="street-address"></label>
-                      } @else if (modo() === 'domicilio') {
-                        <label>Dirección para el domicilio<input #direccion class="input" name="entrega" autocomplete="street-address" required></label>
-                      }
-                    </div>
-                    @if (store.hayWhatsapp()) {
-                      <button class="btn btn-brand" [disabled]="falta() > 0"><svg catIcono="wa"></svg>Enviar pedido por WhatsApp</button>
-                    } @else {
-                      <p class="hint">{{ store.negocio().nombre }} todavía no tiene WhatsApp en su catálogo.</p>
-                    }
-                    <button type="button" class="btn link" (click)="store.vaciar()">Vaciar pedido</button>
-                  </form>
+                  @if (store.hayWhatsapp()) {
+                    <button form="o-form" class="btn btn-brand" [disabled]="falta() > 0"><svg catIcono="wa"></svg>Enviar pedido por WhatsApp</button>
+                  } @else {
+                    <p class="hint">{{ store.negocio().nombre }} todavía no tiene WhatsApp en su catálogo.</p>
+                  }
                 </div>
               }
             }
@@ -151,7 +158,7 @@ import {CantidadComponent, EtiquetaComponent, FotoComponent, PrecioComponent} fr
               <div class="sheet-scroll">
                 <nav class="menu" aria-label="Secciones">
                   @for (m of menu(); track m.clave) {
-                    <a [routerLink]="m.ruta" [queryParams]="m.query" (click)="cerrar()">{{ m.texto }}</a>
+                    <a [routerLink]="m.ruta" [queryParams]="m.query" [replaceUrl]="true" (click)="store.hoja.set(null)">{{ m.texto }}</a>
                   }
                 </nav>
                 <div class="menu-foot">
@@ -166,8 +173,18 @@ import {CantidadComponent, EtiquetaComponent, FotoComponent, PrecioComponent} fr
 
             @case ('filtros') {
               <div class="sheet-scroll fsheet">
-                <h2>Filtros</h2>
-                <div class="f-body"><cat-filtros /></div>
+                <h2>Filtrar y ordenar</h2>
+                <div class="f-body">
+                  <div class="f-group">
+                    <h3 id="f-orden">Ordenar</h3>
+                    <div class="f-pills" role="radiogroup" aria-labelledby="f-orden">
+                      @for (o of ordenes; track o.valor) {
+                        <label class="f-pill"><input type="radio" name="f-orden" [checked]="store.filtros().orden === o.valor" (change)="store.filtrar({orden: o.valor})">{{ o.texto }}</label>
+                      }
+                    </div>
+                  </div>
+                  <cat-filtros />
+                </div>
               </div>
               <div class="sheet-cta">
                 <button type="button" class="btn btn-brand" (click)="cerrar()">Ver {{ plural(store.resultados().length, 'resultado') }}</button>
@@ -180,7 +197,7 @@ import {CantidadComponent, EtiquetaComponent, FotoComponent, PrecioComponent} fr
                 <p class="muted">El mensaje ya va escrito.</p>
                 <div class="wa-list">
                   @for (w of store.whatsapps(); track w.numero) {
-                    <a class="btn btn-brand" [href]="waHref(w.numero, h.mensaje)" target="_blank" rel="noopener" (click)="store.registrar(h.pedido ? 'PEDIDO' : 'WHATSAPP'); cerrar()">
+                    <a class="btn btn-brand" [href]="waHref(w.numero, h.mensaje)" target="_blank" rel="noopener" (click)="store.registrar('WHATSAPP'); cerrar()">
                       <svg catIcono="wa"></svg>
                       <span>@if (w.nombre) { {{ w.nombre }}<small>{{ phone(w.numero) }}</small> } @else { {{ phone(w.numero) }} }</span>
                     </a>
@@ -203,6 +220,7 @@ export class HojasComponent {
   readonly waHref = waHref;
   readonly msgProducto = msgProducto;
   readonly menu = computed(() => menuCatalogo(this.store));
+  readonly ordenes = ORDENES;
   private readonly cerrarBtn = viewChild<ElementRef<HTMLButtonElement>>('cerrarBtn');
   private readonly direccion = viewChild<ElementRef<HTMLInputElement>>('direccion');
 
@@ -222,11 +240,13 @@ export class HojasComponent {
       ? n.domicilioGratisDesde - total : 0;
   });
   private anterior: HTMLElement | null = null;
+  private abierta = false;
 
   readonly producto = computed(() => {
     const h = this.store.hoja();
     return h?.tipo === 'producto' ? this.store.porId().get(h.id) ?? null : null;
   });
+  readonly categoria = computed(() => this.store.categorias().find(c => c.id === this.producto()?.categoriaId));
 
   /** La principal y las otras presentaciones; la elegida es la que se agrega y se pregunta. */
   readonly variante = signal(0);
@@ -239,7 +259,7 @@ export class HojasComponent {
   readonly titulo = computed(() => {
     const h = this.store.hoja();
     return h?.tipo === 'producto' ? this.producto()?.nombre ?? '' : h?.tipo === 'pedido' ? 'Mi pedido'
-      : h?.tipo === 'menu' ? 'Menú' : h?.tipo === 'filtros' ? 'Filtros' : 'Elegir número de WhatsApp';
+      : h?.tipo === 'menu' ? 'Menú' : h?.tipo === 'filtros' ? 'Filtrar y ordenar' : 'Elegir número de WhatsApp';
   });
 
   constructor() {
@@ -249,7 +269,14 @@ export class HojasComponent {
       this.variante.set(0);
       if (h?.tipo === 'producto') this.store.registrar('PRODUCTO', h.id);
     });
-    // Al abrir: el foco va a "Cerrar" y la página de atrás no se desplaza. Al cerrar: vuelve a donde estaba.
+    // «Atrás» (el gesto del celular o el botón del navegador) cierra la hoja sin mover la página: al abrirla se
+    // agrega al historial una entrada con la misma URL, que cerrar() gasta y que los enlaces de la hoja reemplazan.
+    effect(() => {
+      const abierta = !!this.store.hoja();
+      if (abierta && !this.abierta) history.pushState({...history.state, catHoja: true}, '');
+      this.abierta = abierta;
+    });
+    // Al abrir: el foco va a "Cerrar", la página de atrás no se desplaza ni recibe el foco. Al cerrar: vuelve a donde estaba.
     afterRenderEffect(() => {
       const abierta = !!this.store.hoja(), btn = this.cerrarBtn()?.nativeElement;
       // html y body: en iPhone solo body no frena el gesto. No fijar la página con position:fixed: con cientos
@@ -259,15 +286,38 @@ export class HojasComponent {
         this.anterior ??= document.activeElement as HTMLElement | null;
         btn.focus();
       }
+      // inert después de guardar el foco: un elemento enfocado que queda inerte lo suelta.
+      document.querySelector('.cat-root .store')?.toggleAttribute('inert', abierta);
       if (!abierta && this.anterior) {
         this.anterior.focus?.({preventScroll: true});
         this.anterior = null;
       }
     });
+    // En el celular el aviso sale encima del pie de la hoja abierta (Agregar, Enviar) y no tapa sus botones.
+    afterRenderEffect(() => {
+      this.store.hoja();
+      this.store.aviso();
+      const pie = document.querySelector<HTMLElement>('.sheet > .ps-foot, .sheet > .order-foot, .sheet > .sheet-cta');
+      document.documentElement.style.setProperty('--pie', `${pie?.offsetHeight ?? 0}px`);
+    });
   }
 
   cerrar(): void {
+    if (!this.store.hoja()) return;
     this.store.hoja.set(null);
+    if (history.state?.catHoja) history.back();
+  }
+
+  /** El foco pasa a "Cerrar": «Vaciar» desaparece con las líneas. */
+  vaciar(): void {
+    this.store.vaciar();
+    this.cerrarBtn()?.nativeElement.focus();
+  }
+
+  /** «Agregar · $25.000»: el botón dice cuánto suma la cantidad elegida; sin precios a la vista, «Agregar al pedido». */
+  textoAgregar(n: number): string {
+    const precio = efectivo(this.elegido()!);
+    return this.store.precios() && precio ? `Agregar · ${cop(precio * n)}` : 'Agregar al pedido';
   }
 
   elegirNumero(e: Event, mensaje?: string): void {
@@ -291,10 +341,7 @@ export class HojasComponent {
       nombre, envio: this.envio(),
       entrega: !this.store.negocio().domicilioActivo ? entrega : this.domicilio() ? `domicilio a ${entrega}` : 'recojo en la tienda'
     });
-    if (this.store.whatsapps().length > 1) {
-      this.store.hoja.set({tipo: 'whatsapp', mensaje: msg, pedido: true});
-      return;
-    }
+    // El pedido va al primer número de Configuración; elegir número queda para preguntar.
     this.store.registrar('PEDIDO');
     window.open(waHref(this.store.whatsapps()[0].numero, msg), '_blank', 'noopener');
     this.store.avisar('Abrimos WhatsApp con tu pedido');

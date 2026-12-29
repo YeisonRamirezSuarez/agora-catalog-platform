@@ -1,4 +1,4 @@
-import {computed, DestroyRef, inject, Injectable, signal} from '@angular/core';
+import {computed, DestroyRef, inject, Injectable, linkedSignal, signal} from '@angular/core';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Router} from '@angular/router';
 
@@ -6,6 +6,8 @@ import {CatalogoPublico, Filtros, Hoja, Producto} from './catalogo.models';
 import {claveDe, deClave, efectivo, estadoHorario, FILTROS_VACIOS, filtrosAQuery, LineaPedido, MSG_GENERAL, norm, porRelevancia, waHref} from './catalogo.util';
 
 type Estado = 'cargando' | 'listo' | 'no-disponible' | 'error';
+/** Productos que la página de catálogo agrega con cada «Ver más productos». */
+const TANDA = 24;
 /** Lo que el catálogo cuenta para las estadísticas del negocio (sin datos de quien visita). */
 export type Evento = 'VISITA' | 'PRODUCTO' | 'PEDIDO' | 'WHATSAPP';
 
@@ -29,6 +31,9 @@ export class CatalogoStore {
   readonly filtros = signal<Filtros>(FILTROS_VACIOS);
   readonly animarCarrito = signal(0);
   private avisoTimer?: ReturnType<typeof setTimeout>;
+  /** Lo que deshace el cambio del pedido que anuncia el aviso (agregar o vaciar); se va con el aviso. */
+  private readonly revertir = signal<(() => void) | null>(null);
+  readonly deshacible = computed(() => !!this.revertir());
 
   constructor() {
     const reloj = setInterval(() => this.ahora.set(new Date()), 60_000);
@@ -51,6 +56,12 @@ export class CatalogoStore {
     return f && cat ? {...f, categoria: cat} : null;
   });
   readonly enOferta = computed(() => this.productos().filter(p => p.ofertaVigente && p.disponible));
+  /** Cuántos productos tiene cada categoría (id de categoría -> cantidad). */
+  readonly conteo = computed(() => {
+    const m = new Map<number, number>();
+    for (const p of this.productos()) m.set(p.categoriaId, (m.get(p.categoriaId) ?? 0) + 1);
+    return m;
+  });
 
   /** Cambia solo cada minuto: "abierto ahora" se actualiza sin recargar la página. */
   private readonly ahora = signal(new Date());
@@ -105,13 +116,18 @@ export class CatalogoStore {
     const clave = claveDe(p);
     this.setCantidad(clave, this.cantidad(clave) + n);
     this.animarCarrito.update(v => v + 1);
-    this.avisar(`Agregado a tu pedido: ${n} × ${p.nombre}${p.variante ? ` (${p.variante})` : ''}`);
+    this.avisar(`Agregaste ${n} × ${p.nombre}${p.variante ? ` (${p.variante})` : ''}`,
+      () => this.setCantidad(clave, this.cantidad(clave) - n));
   }
 
+  /** Deshacer devuelve lo que había sin borrar lo que se haya agregado después. */
   vaciar(): void {
+    const antes = this.pedido();
     this.pedido.set({});
     this.guardar('pedido', {});
-    this.avisar('Tu pedido quedó vacío');
+    this.avisar('Pedido vaciado', () => {
+      for (const [clave, n] of Object.entries(antes)) this.setCantidad(clave, this.cantidad(clave) + n);
+    });
   }
 
   // ---------- Favoritos ----------
@@ -177,16 +193,49 @@ export class CatalogoStore {
     void this.router.navigate([this.base(), 'catalogo'], {queryParams: filtrosAQuery(this.filtros()), replaceUrl: true});
   }
 
+  /**
+   * Pastillas de la página de catálogo: todo, solo favoritos o una sola categoría. Cada una reemplaza lo que se
+   * estaba viendo (categorías, favoritos y colección); tocar otra vez la que está puesta vuelve a todo.
+   */
+  ver(alcance: 'todo' | 'favs' | number): void {
+    const f = this.filtros();
+    const otra = typeof alcance === 'number' && !(f.cats.length === 1 && f.cats[0] === alcance);
+    this.filtrar({cats: otra ? [alcance] : [], favs: alcance === 'favs' && !f.favs, col: 0});
+  }
+
+  /** La página de catálogo dibuja los resultados por tandas; con otros filtros vuelve a la primera. */
+  private readonly claveFiltros = computed(() => JSON.stringify(this.filtros()));
+  private readonly limite = linkedSignal({source: this.claveFiltros, computation: () => TANDA});
+  readonly visibles = computed(() => this.resultados().slice(0, this.limite()));
+
+  verMas(): void {
+    this.limite.update(n => n + TANDA);
+  }
+
   /** "Busca salchichón, queso, …" con los primeros productos. */
   readonly pistaBusqueda = computed(() => `Busca ${[...new Set(porRelevancia(this.productos())
     .map(p => p.nombre.split(' ')[0].toLowerCase()))].slice(0, 4).join(', ')}…`);
 
   // ---------- Avisos y compartir ----------
 
-  avisar(mensaje: string): void {
+  avisar(mensaje: string, deshacer: (() => void) | null = null): void {
     this.aviso.set(mensaje);
+    this.revertir.set(deshacer);
     clearTimeout(this.avisoTimer);
-    this.avisoTimer = setTimeout(() => this.aviso.set(''), 2800);
+    // Con «Deshacer» el aviso dura más: tiene que alcanzar a tocarse.
+    this.avisoTimer = setTimeout(() => this.callar(), deshacer ? 6000 : 2800);
+  }
+
+  deshacer(): void {
+    const revertir = this.revertir();
+    this.callar();
+    revertir?.();
+  }
+
+  private callar(): void {
+    clearTimeout(this.avisoTimer);
+    this.aviso.set('');
+    this.revertir.set(null);
   }
 
   /** El catálogo, o un producto: su link abre la hoja del producto y en WhatsApp sale con su foto y precio. */

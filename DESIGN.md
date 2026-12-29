@@ -228,8 +228,12 @@ components:
     backgroundColor: "{colors.business-primary}"
     textColor: "{colors.white}"
     rounded: "{rounded.item}"
-    width: "46px"
-    height: "40px"
+    height: "44px"
+  cart-stepper:
+    backgroundColor: "{colors.business-primary}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.item}"
+    height: "44px"
   qty-stepper:
     backgroundColor: "{colors.white}"
     textColor: "{colors.cream-ink}"
@@ -270,6 +274,15 @@ components:
     rounded: "{rounded.full}"
     padding: "0 8px 0 12px"
     height: "30px"
+  category-pill:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.cream-ink}"
+    rounded: "{rounded.full}"
+    padding: "0 13px"
+    height: "36px"
+  category-pill-pressed:
+    backgroundColor: "{colors.business-primary}"
+    textColor: "{colors.white}"
   catalog-search:
     backgroundColor: "{colors.white}"
     textColor: "{colors.cream-ink}"
@@ -334,7 +347,7 @@ The storefront follows the client's comp (`Salsamentaria Javier_ Tradición y Bu
 
 **Key Characteristics:**
 - Two grounds: night (#15120D family) for photography bands, header, and footer; cream for the shopping counter.
-- Products on warm paper cards with a hairline ring, a 4:3 photo, a crimson price, and a quantity stepper beside a dark cart button.
+- Products on warm paper cards with a hairline ring, a square photo, a crimson price, and one «Agregar» button that becomes the order's − n + once the product is in it.
 - Playfair Display headlines with the second line in gold italic; Ms Madi only for asides rotated a few degrees off the grid.
 - Wave edges where night meets cream; a circular stamp and a pinned paper tag as the shop's marks.
 - One action color per store (the business primary), validated to carry white text.
@@ -344,7 +357,7 @@ The storefront follows the client's comp (`Salsamentaria Javier_ Tradición y Bu
 A warm night-and-cream palette where the store's own two colors do the talking, crimson carries money, and three soft badge tints mark the merchandising.
 
 ### Primary
-- **Business Primary** (`business-primary`, Javier's default, configurable per store as `--brand`): fills every action that moves toward an order: the cart button, "Enviar pedido", the catalog search submit, the active list/grid toggle, the help card, the WhatsApp contact button, and the store focus ring. Configuración rejects any value below 4.5:1 against white.
+- **Business Primary** (`business-primary`, Javier's default, configurable per store as `--brand`): fills every action that moves toward an order: «Agregar» and the order stepper on cards, "Enviar pedido", the catalog search submit, the active list/grid toggle, the help card, the WhatsApp contact button, and the store focus ring. Configuración rejects any value below 4.5:1 against white.
 
 ### Secondary
 - **Business Accent** (`business-accent`, Javier's default gold, configurable as `--accent`) with **On Accent** (`on-accent`) for text on it: the italic second line of every hero headline, the hero "Explorar el catálogo" button, the plan arrow buttons, the sellos icons, the focus ring on night, and a darkened mix (62% accent into #3A2706) for handwritten notes on cream. Configuración rejects any value below 4.5:1 against night.
@@ -382,9 +395,9 @@ A warm night-and-cream palette where the store's own two colors do the talking, 
 - **Display** (Playfair 600, fluid 64 to 84px desktop, 40 to 50px mobile, 1 to 1.04): the hero headline, roman line in white and accent line in gold italic. The catalog hero uses the lower endpoints (64px / 40px).
 - **Headline** (Playfair 600, 68px desktop / 44px mobile): "Combos de la casa" on the band. The contact photo card ("Nos vemos en Javier.") runs 58px / 40px.
 - **Section** (Playfair 700, 48px desktop / 30px mobile, 1.1, centered): section titles such as "¿Cuál es el plan?".
-- **Title serif** (Playfair 700, 28px and 26px): sheet titles (product, filters, Mi pedido, info), plan card names on desktop, the mobile menu links. Plan names on mobile run 20px; the store name in the header runs 30px desktop / 23px mobile over a 15px / 12.5px "Salsamentaria".
+- **Title serif** (Playfair 700, 28px and 26px): sheet titles (filters, Mi pedido, info), plan card names on desktop, the mobile menu links. Plan names on mobile run 20px; the store name in the header runs 30px desktop / 23px mobile over a 15px / 12.5px "Salsamentaria".
 - **Notes** (Ms Madi 400, 56px favorites heading on desktop at 0.84 line height; 40px side and contact notes; 34px and 26px paper tag and mobile notes; hero note 30px): always rotated 6 to 10 degrees; the mobile favorites heading falls back to Playfair 700 at 24px.
-- **Title** (Onest 800 at 22px for sheet and admin form titles; 700 at 17px for totals and empty-state headings).
+- **Title** (Onest 800 at 22px for sheet and admin form titles and for the product name in the product sheet, where Playfair's low figures made «250g» read «25og»; 700 at 17px for totals and empty-state headings).
 - **Price** (Onest 800, 18px, -0.01em, crimson; 26px in the product sheet): former price struck in cream muted at 13px weight 500.
 - **Body** (Onest 400, 15px, 1.45): default; product sheet descriptions run 1.55 in cream ink soft.
 - **Body large** (Onest 400, 16px, 1.5) sets subtitles on night (18px desktop, 34 to 40ch measure) and full-width sheet button text at weight 700.
@@ -405,9 +418,9 @@ Mobile first. The storefront header is fixed, 68px tall (84px from 960px), trans
 
 Cream sections follow with a wave edge (27px mobile, 40px desktop) cut from the cream into the night above. Mobile shows category circles (64px photos), then "¿Cuál es el plan?" as a horizontal snap rail of 310px plan cards, then favorites as a two-up snap rail. From 960px plans become a three-column grid in a 1180px frame, and favorites a 1240px rail of 208 to 250px cards with category chips and arrow buttons between the script heading and "Ver todo". The combos band (440px mobile, 500px desktop) carries a mirrored wave at its top. The contact section stacks a photo card over a cream sheet that overlaps it by 26px with 24px top corners; from 960px it becomes two columns (1 : 1.05) 64px apart.
 
-The catalog page opens with a night hero, then a cream sheet pulled up 32px (44px desktop) with 24px top corners. Mobile: search across the full width, sort select and a "Filtros" button that opens a sheet, a two-column grid 10px apart. From 960px: a 250px sticky filter column beside an auto-fill grid of 210px minimum cards 18px apart, plus a grid/list toggle.
+The catalog page opens with a night hero, then a cream sheet pulled up 32px (44px desktop) with 24px top corners. Mobile: the hero is a short band with the title only (no subtitle, no breadcrumb); the search field and a "Filtrar" button share one row that sticks under the 68px header; a row of category pills follows ("Todo", "Mis favoritos" when there are favorites, then the categories in the order set in the panel); the result count sits beside "Orden: …", which opens the "Filtrar y ordenar" sheet (sort pills first, then the filters); a two-column grid 10px apart. From 960px: a 250px sticky filter column beside an auto-fill grid of 210px minimum cards 18px apart, plus the sort select and a grid/list toggle. At every width the grid arrives in batches of 24, with "Mostrando n de total" and a "Ver más productos" button that moves focus to the first new product.
 
-Sheets rise from below on mobile and center as dialogs on desktop; the order ("Mi pedido") is a 440px right drawer on desktop. There is no mobile bottom bar: the order lives in the header's cart button.
+Sheets rise from below on mobile and center as dialogs on desktop; the order ("Mi pedido") is a 440px right drawer on desktop. There is no mobile bottom bar: the order lives in the header's cart button. The phone's back gesture closes an open sheet without leaving the page, and the page behind a sheet is inert, so keyboard focus stays in the sheet.
 
 The admin panel (see "Panel" under Components) sits on ink: a two-row sticky header on desktop, and on mobile a bottom dock or the selling console. Form screens sit on a paper sheet; forms are two columns (three for prices), one column at 640px; the product editor pairs a 340px sticky photo column until 1000px.
 
@@ -436,7 +449,7 @@ Soft corners scaled by size: 2px for underlines and the range track, 3px for the
 ### Buttons
 - **Brand (store):** business primary fill, white text, 12px radius, 42px min height (52px and 14px radius at full width in sheets and the order drawer); hover brightens 18%.
 - **Hero CTA:** gold accent fill, on-accent text, 8px radius, 52px tall, 24px padding, weight 700, trailing arrow that slides 4px on hover. Desktop hero only.
-- **Cart add:** 46 x 40px business primary block with a white cart glyph, 10px radius; brightens on hover, scales to 0.94 on press.
+- **Cart add:** the card's only action: a full-width 44px business primary button with a white cart glyph and «Agregar» at 14px weight 700, 10px radius; brightens on hover, scales to 0.96 on press. Once the product is in the order it becomes the order stepper in the same fill and height: white − and + (32px wide, 44px touch area) around the count with «en el pedido» under it; − turns into a trash can at 1, and «Agregar» comes back at zero. A product with presentations keeps «Agregar», which opens its sheet to choose.
 - **Icon buttons on night:** 42px circles at 10% white, 20% on hover.
 - **Admin:** default (white, line-strong border, wash hover), dark (ink, ink-hover), WhatsApp green for "Guardar precios", link (muted underline). Focus is a 2px outline offset 2px in the panel dark gold; on the storefront it switches to the business primary on cream and the accent on night.
 
@@ -445,16 +458,17 @@ Soft corners scaled by size: 2px for underlines and the range track, 3px for the
 - **Presentation chip:** small 12px label in ink soft on a sand-like tint, shown under the price ("x 250 g").
 - **Favorites chips (desktop):** text tabs in cream muted, turning cream ink with a 2px underline when pressed; the row fades out at its right edge.
 - **Filter chips:** 30px paper pills with a cream-line border and a close glyph; border turns ink on hover.
+- **Category pills (catalog, mobile):** 36px paper pills with a cream-line border, 14px weight 600 name and a muted count, in a row that slides sideways and keeps the pressed pill in view; pressed fills business primary with white text. One pill at a time: each replaces what is being browsed (categories, favorites, collection), and tapping the pressed one goes back to "Todo". The favorites pill carries a crimson heart. The sort pills in the filter sheet share the look at 40px.
 
 ### Cards / Containers
-- **Product card:** paper, 14px radius, card ring, 4:3 photo on sand that zooms 4% on hover, heart top right in a 36px off-white circle with a soft shadow (readable on light photos, dark photos and the no-photo placeholder), badge top left, 12px body (name, two-line description, price, presentation), and a footer row with the quantity stepper and the cart button. Out of stock: grayscale photo at 60%.
+- **Product card:** paper, 14px radius, card ring, square photo on sand that zooms 4% on hover, heart top right in a 36px off-white circle with a soft shadow (readable on light photos, dark photos and the no-photo placeholder), badge top left, 12px body (name, two-line description, price, presentation), and a footer with «Agregar» or the order stepper. Out of stock: grayscale photo at 60%.
 - **Plan card:** sand, 16px radius, photo on the left 42%, serif name and a 13px description, gold arrow button in the bottom right corner.
 - **Filter card:** paper, 16px radius, 20px padding, ring only; groups divided by cream-line hairlines; checkboxes and the range thumb in cream ink, the search submit in business primary.
 
 ### Inputs / Fields
 - **Hero search (mobile):** 50px paper field, 10px radius, 3px accent ring on focus.
-- **Catalog search:** white, cream-line border, 12px radius, 48px tall, with an attached 52px business primary submit; on focus the border turns primary with an 18% primary halo.
-- **Quantity stepper:** white, cream-line border, 10px radius, 40px tall (52px in the product sheet, 38px in order lines), tabular count.
+- **Catalog search:** white, cream-line border, 12px radius, 48px tall; from 960px with an attached 52px business primary submit (on mobile the keyboard's search key submits); on focus the border turns primary with an 18% primary halo.
+- **Quantity stepper:** white, cream-line border, 10px radius, 40px tall (52px in the product sheet, 38px in order lines), tabular count. In the product sheet the count can be typed (numeric keyboard, 1 to 99) and takes the 18% primary halo on focus; it is 132px wide, 112px under 390px.
 - **Admin fields:** white, line-strong border, 12px radius, 44px; focus turns ink with a 16% dark-gold halo.
 - **Touch screens (`pointer:coarse`):** every text field, select and textarea renders at 16px, because iPhone Safari zooms the page into any field under 16px. `touch-action:manipulation` on `html` stops double-tap zoom on fast taps (the + and − steppers); pinch zoom still works. Never use `maximum-scale` or `user-scalable=no` for this.
 
@@ -491,8 +505,14 @@ The footer is night with grain. It holds the store lockup and subtitle, an "Expl
 ### Texture, leaves, and fill tile
 Cream surfaces carry a faint SVG paper grain. On desktop, optional leaf cut-outs (bay laurel, parsley) bleed off the section edges beside headings. They clip at the page edge and never cover actions. The owner can switch them off. When the catalog grid ends on a partial row, a night "Pide en tres pasos" tile spans the empty cells.
 
+### Product sheet
+The photo is an inset square with a 16px radius (the sheet width minus 36px, capped at 42% of the screen height), badge at its top left. Under it: the name in Onest 800 at 22px; a muted line with the presentation and «Ver más de <categoría>», which opens the catalog filtered by that category; the presentation choices when there are several; price and description. The fixed footer holds the stepper and a business primary «Agregar · $total» that follows quantity and presentation (under 390px it drops the cart glyph so six-digit totals fit on one line), then «Preguntar» and «Compartir» as two equal 44px outline buttons. Without orders, or out of stock, «Preguntar» (or «Preguntar cuándo llega») is the primary button.
+
 ### Order drawer
-"Mi pedido" lists lines with a 56px photo, name, crimson subtotal, and a small stepper; the footer shows the total at 22px weight 800 tabular, name and address fields, and a 52px "Enviar pedido por WhatsApp" in the business primary. It rises from below on mobile and slides from the right on desktop.
+"Mi pedido" opens with the serif title, the product count, and «Vaciar» at the top right, away from the send button. Each line shows a 56px photo, name, presentation, the math from two units («2 × $7.000», muted, tabular) above the crimson subtotal, and a small stepper whose − turns into a trash can at 1. The name and address fields scroll with the list; the footer stays fixed with the total at 22px weight 800 tabular and a 52px "Enviar pedido por WhatsApp" in the business primary. The order goes straight to the first WhatsApp number in Configuración, and the panel says so; choosing among numbers is only for questions. It rises from below on mobile and slides from the right on desktop.
+
+### Toast
+An ink box at the bottom center, as wide as its text up to 520px. Adding to the order («Agregaste 1 × …») and emptying it («Pedido vaciado») carry an accent «Deshacer» and stay 6 seconds (other notices 2.8). Undoing an add removes only that add; undoing an empty brings the lines back without losing what was added after. On mobile with a sheet open it sits 12px above the sheet's fixed footer; on desktop it moves to the top.
 
 Motion uses `cubic-bezier(.16,1,.3,1)` throughout: the hero photo settles from 108% over 2.4s, headline lines lift 16px over 1s (italic line 120ms later), the cart count bumps when an item is added, sheets rise in 450ms or pop in 400ms. Reduced motion removes all animation.
 
@@ -500,7 +520,7 @@ Motion uses `cubic-bezier(.16,1,.3,1)` throughout: the hero photo settles from 1
 
 ### Do:
 - **Do** fill every button that advances an order with the business primary and white text, and keep Configuración's 4.5:1 checks for both business colors.
-- **Do** set products on paper cards over cream with the card ring, a 4:3 photo, a crimson Onest price, and the stepper beside the cart button.
+- **Do** set products on paper cards over cream with the card ring, a square photo, a crimson Onest price, and one «Agregar» button that becomes the order stepper.
 - **Do** write each hero headline as a roman line plus a gold italic line.
 - **Do** join night and cream with the wave edge.
 - **Do** keep handwritten notes rotated, `aria-hidden`, and redundant with nearby Onest text.

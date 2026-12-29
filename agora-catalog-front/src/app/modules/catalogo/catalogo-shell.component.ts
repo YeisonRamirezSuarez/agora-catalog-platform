@@ -45,7 +45,9 @@ const NOCHE = '#15120D';
           <cat-pie />
         </div>
         <cat-hojas />
-        <div id="toast" role="status" aria-live="polite" [class.show]="!!store.aviso()">{{ store.aviso() }}</div>
+        <div id="toast" role="status" aria-live="polite" [class.show]="!!store.aviso()">
+          {{ store.aviso() }}@if (store.deshacible()) { <button type="button" (click)="store.deshacer()">Deshacer</button> }
+        </div>
       }
       @case ('no-disponible') {
         <main class="na"><div class="na-box">
@@ -136,7 +138,7 @@ export class CatalogoShellComponent {
 
   /**
    * Cualquier enlace a WhatsApp del catálogo (contacto, preguntar por un producto…) cuenta un clic.
-   * La hoja de elegir número cuenta por su cuenta (pedido o no), y un enlace que en vez de abrir
+   * La hoja de elegir número cuenta por su cuenta, y un enlace que en vez de abrir
    * WhatsApp abre esa hoja (preventDefault) todavía no cuenta.
    */
   clicWhatsapp(e: MouseEvent): void {

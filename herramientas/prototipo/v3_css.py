@@ -6,9 +6,11 @@ html{touch-action:manipulation}
 @media (pointer:coarse){input:not([type=checkbox],[type=radio],[type=range]),select,textarea{font-size:16px!important}}
 /* Con el dedo, zona táctil de unos 44 px sin cambiar cómo se ven: un ::after invisible más grande que el botón. */
 @media (pointer:coarse){
-.qty button,.crumbs a,.see-all,.foot-nav a{position:relative}
-.heart::after,.qty button::after,.crumbs a::after,.see-all::after,.foot-nav a::after{content:"";position:absolute;inset:-4px}
+.qty button,.crumbs a,.see-all,.foot-nav a,.cat-chip,.orden-btn{position:relative}
+.heart::after,.qty button::after,.crumbs a::after,.see-all::after,.foot-nav a::after,.cat-chip::after,.orden-btn::after{content:"";position:absolute;inset:-4px}
+.orden-btn::after{inset:-12px -6px}
 .qty button::after{inset:-3px -5px}
+.qty.paso button::after{inset:0 -6px}
 .crumbs a::after,.see-all::after{inset:-13px -6px}
 .foot-nav a::after{inset:-5px 0}
 }
@@ -126,10 +128,21 @@ html{touch-action:manipulation}
 .qty button svg{width:16px;height:16px}
 .qty button:disabled,.qty button[aria-disabled=true]{color:#BFB5A7;cursor:default}
 .qty output{flex:1;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
-.add{display:grid;place-items:center;flex:none;width:46px;height:40px;padding:0;border:0;border-radius:10px;background:var(--brand);color:#fff;transition:filter .15s,transform .15s}
+/* La cantidad de la hoja de producto también se escribe (teclado numérico). */
+.qty input{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.qty input:focus{outline:none}
+.qty:has(input:focus){border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+/* Tarjeta: un solo botón, «Agregar»; ya en el pedido, en su lugar el − n + del pedido, del mismo color. */
+.add{display:flex;flex:1;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-size:14px;font-weight:700;transition:filter .15s,transform .15s}
 .add:hover{filter:brightness(1.2)}
-.add:active{transform:scale(.94)}
-.add svg{width:21px;height:21px}
+.add:active{transform:scale(.96)}
+.add svg{flex:none;width:18px;height:18px}
+.qty.paso{height:44px;border-color:var(--brand);background:var(--brand);color:#fff}
+.qty.paso button{width:32px;color:#fff} /* angostos a la vista para que «en el pedido» quepa a 360 px; con el dedo, el ::after los agranda */
+.qty.paso button:disabled{color:rgba(255,255,255,.45)}
+.qty.paso output{display:grid;justify-items:center;font-size:15px;font-weight:800;line-height:1.05}
+.qty.paso small{font-size:11px;font-weight:600;white-space:nowrap}
+@media (max-width:349px){.qty.paso small{display:none}} /* la tarjeta ya no lo alcanza: queda el número */
 .ask-wa{flex:1;min-height:40px;border-color:var(--c-line);color:var(--c-ink)}
 .soon{color:var(--c-muted);font-size:13px}
 .pc.out .ph img{filter:grayscale(1);opacity:.6}
@@ -195,35 +208,54 @@ html{touch-action:manipulation}
 .foot button:not(.btn){padding:0;border:0;background:none;color:#F1E9DC;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
 /* Página de catálogo */
-.cat-hero{position:relative;isolation:isolate;padding:108px 20px 74px;overflow:hidden;background:var(--night);color:#fff}
+.cat-hero{position:relative;isolation:isolate;padding:92px 20px 56px;overflow:hidden;background:var(--night);color:#fff}
 .cat-hero > img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;opacity:.6}
 .cat-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--night) 8%,rgba(21,18,13,.4))}
 .cat-hero-in{max-width:1240px;margin:0 auto}
-.cat-hero h1{font:600 40px/1.06 var(--serif);letter-spacing:-.015em}
+.cat-hero h1{font:600 31px/1.06 var(--serif);letter-spacing:-.015em}
 .cat-hero h1 em{color:var(--accent);font-style:italic}
-.cat-hero p:not(.eyebrow){max-width:40ch;margin-top:12px;color:#ECE4D6}
-.cat-wrap{position:relative;max-width:1240px;margin:-32px auto 0;padding:18px 16px 44px;border-radius:24px 24px 0 0;background:var(--cream)}
-.crumbs{display:flex;align-items:center;gap:8px;color:var(--c-muted);font-size:13px}
+/* En celular la portada del catálogo es una franja: solo el título, sin subtítulo ni miga. */
+.cat-hero p:not(.eyebrow){display:none;max-width:40ch;margin-top:12px;color:#ECE4D6}
+.cat-wrap{position:relative;max-width:1240px;margin:-32px auto 0;padding:16px 16px 44px;border-radius:24px 24px 0 0;background:var(--cream)}
+.crumbs{display:none;align-items:center;gap:8px;color:var(--c-muted);font-size:13px}
 .crumbs a{display:inline-flex;align-items:center;gap:4px;color:var(--c-muted);text-decoration:none}
 .crumbs a:hover{color:var(--c-ink);text-decoration:underline}
 .crumbs svg{width:14px;height:14px}
-.cat-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:14px 0 6px}
-.c-search{display:flex;grid-column:1/-1;align-items:center;gap:8px;height:48px;padding-left:14px;overflow:hidden;border:1px solid var(--c-line);border-radius:12px;background:#fff;color:var(--c-muted)}
+/* Buscar y filtrar quedan fijos bajo el encabezado al bajar por la lista. La barra arranca 16 px dentro de la
+   hoja crema: más arriba, sus esquinas rectas se verían sobre la curva de la hoja. */
+.cat-tools{position:sticky;top:68px;z-index:5;display:flex;gap:8px;margin:0 -16px;padding:8px 16px;background:var(--cream)}
+html:has(.cat-tools){scroll-padding-top:140px}
+.c-search{display:flex;flex:1;min-width:0;grid-column:1/-1;align-items:center;gap:8px;height:48px;padding-left:14px;overflow:hidden;border:1px solid var(--c-line);border-radius:12px;background:#fff;color:var(--c-muted)}
 .c-search:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
-.c-search input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;color:var(--c-ink)}
+.c-search input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;color:var(--c-ink);text-overflow:ellipsis}
 .c-search input::placeholder{color:var(--c-muted)}
-.c-search button{display:grid;place-items:center;flex:none;width:52px;height:100%;border:0;background:var(--brand);color:#fff}
+.c-search button{display:none;place-items:center;flex:none;width:52px;height:100%;border:0;background:var(--brand);color:#fff}
 .c-select{height:44px;padding:0 34px 0 12px;border:1px solid var(--c-line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236F655A' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;font-weight:600;appearance:none}
-.filters-btn{min-height:44px;border-color:var(--c-line)}
-.view-tog,.filters{display:none}
+.filters-btn{flex:none;min-height:48px;border-color:var(--c-line)}
+.view-tog,.filters,.c-select{display:none}
+/* Pastillas: todo, favoritos y cada categoría a un toque, en una fila que se desliza de lado. */
+.cat-chips{position:relative;display:flex;gap:8px;margin:6px -16px 0;padding:4px 16px;overflow-x:auto;scrollbar-width:none}
+.cat-chips::-webkit-scrollbar{display:none}
+.cat-chip{display:inline-flex;flex:none;align-items:center;gap:6px;height:36px;padding:0 13px;border:1px solid var(--c-line);border-radius:999px;background:var(--paper);color:var(--c-ink);font-size:14px;font-weight:600;white-space:nowrap}
+.cat-chip small{color:var(--c-muted);font-size:12.5px;font-weight:500}
+.cat-chip svg{width:15px;height:15px;color:var(--price);fill:currentColor}
+.cat-chip[aria-pressed=true]{border-color:var(--brand);background:var(--brand);color:#fff}
+.cat-chip[aria-pressed=true] small{color:rgba(255,255,255,.78)}
+.cat-chip[aria-pressed=true] svg{color:inherit}
+.orden-btn{margin-left:auto;padding:0;border:0;background:none;color:var(--c-muted);font-size:14px}
+.orden-btn b{color:var(--c-ink);font-weight:600}
 .res-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 12px}
 #rcount{color:var(--c-muted);font-size:14px}
-.active-f{display:flex;flex-wrap:wrap;gap:6px}
+.active-f{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.active-f:empty{display:none}
 .fchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 12px;border:1px solid var(--c-line);border-radius:999px;background:var(--paper);color:var(--c-ink);font-size:13px;font-weight:600}
 .fchip:hover{border-color:var(--c-ink)}
 .fchip svg{width:14px;height:14px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid .no-hits{grid-column:1/-1}
+/* La lista llega por tandas: «Ver más productos» al final de cada una. */
+.tanda{display:grid;justify-items:center;gap:10px;margin-top:22px;color:var(--c-muted);font-size:14px;text-align:center}
+.tanda-btn{width:100%;max-width:360px;min-height:48px;font-size:15px;font-weight:700}
 .no-hits .btn{margin-top:6px}
 .as-list{grid-template-columns:minmax(0,1fr)}
 .as-list .pc{flex-direction:row;flex-wrap:wrap}
@@ -237,6 +269,11 @@ html{touch-action:manipulation}
 .f-check{display:flex;align-items:center;gap:10px;min-height:34px;font-size:14.5px;cursor:pointer}
 .f-check input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--brand)}
 .f-check small{color:var(--c-muted);font-size:13px}
+.f-pills{display:flex;flex-wrap:wrap;gap:8px}
+.f-pill{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--c-line);border-radius:999px;background:var(--paper);font-size:14.5px;font-weight:600;cursor:pointer}
+.f-pill input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.f-pill:has(:checked){border-color:var(--brand);background:var(--brand);color:#fff}
+.f-pill:has(:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
 .range{position:relative;height:30px;margin-top:2px}
 .range::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;border-radius:2px;background:var(--c-ink);transform:translateY(-50%)}
 .range input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
@@ -253,11 +290,16 @@ html{touch-action:manipulation}
 
 /* Hojas del catálogo */
 .cat-sheet{background:var(--paper);color:var(--c-ink)}
-.cat-sheet .sheet-ph{background:var(--sand)}
-.cat-sheet .pc-badge{top:16px;left:16px;z-index:2}
+.ps-ph{position:relative;width:min(100% - 36px,42vh);margin:22px auto 0}
+.ps-ph .sheet-ph{border-radius:16px;background:var(--sand)}
+.ps-ph .pc-badge{top:12px;left:12px;z-index:2}
 .cat-sheet .sheet-cta .btn{border-radius:14px}
-.ps-body{display:grid;gap:6px;padding:18px 20px 10px}
-.ps-body h2{font:700 28px/1.1 var(--serif);letter-spacing:-.01em}
+.ps-body{display:grid;gap:6px;padding:16px 20px 10px}
+/* El nombre en la letra de lectura: en Playfair sus números salen bajitos y «250g» se lee «25og». */
+.ps-body h2{font-size:22px;font-weight:800;line-height:1.22;letter-spacing:-.01em;text-wrap:balance}
+.ps-meta{color:var(--c-muted);font-size:13.5px}
+.ps-meta a{position:relative;color:var(--c-ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--c-line);text-underline-offset:3px}
+.ps-meta a::after{content:"";position:absolute;inset:-12px -4px}
 .ps-vars{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
 .ps-vars label{position:relative;display:grid;gap:1px;min-height:48px;align-content:center;padding:6px 14px;border:1px solid var(--c-line);border-radius:12px;background:var(--paper);cursor:pointer}
 .ps-vars b{font-size:14px;font-weight:700}
@@ -268,14 +310,18 @@ html{touch-action:manipulation}
 .price.big{margin-top:6px;font-size:26px}
 .price.big s{font-size:16px}
 .ps-desc{margin-top:6px;color:var(--c-ink-2);line-height:1.55}
-/* Compartir el producto: un link que en WhatsApp sale con su foto, nombre y precio. */
-.ps-share{display:inline-flex;align-items:center;justify-self:start;gap:7px;min-height:40px;margin-top:2px;padding:0;border:0;background:none;color:var(--c-muted);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.ps-share svg{width:16px;height:16px}
-.ps-foot{display:grid;gap:6px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line)}
+.ps-foot{display:grid;gap:10px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line)}
 .ps-buy{display:flex;gap:10px}
-.qty.big{flex:0 0 132px;height:52px;border-radius:14px}
-.ps-buy .btn{flex:1;min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
-.ps-ask{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:var(--c-ink);font-weight:600;text-underline-offset:3px}
+.qty.big{flex:0 0 132px;height:52px;border-radius:14px;font-size:17px}
+/* «Agregar · $total»: con un total muy largo parte en dos líneas en vez de salirse. */
+.ps-buy .btn{flex:1;min-width:0;min-height:52px;padding:0 12px;border-radius:14px;font-size:16px;font-weight:700;line-height:1.15;white-space:normal}
+/* En celulares angostos (360-389 px) «Agregar · $104.000» cabe en una línea con la cantidad más corta y sin el ícono. */
+@media (max-width:389px){.qty.big{flex-basis:112px}.ps-buy .btn svg{display:none}}
+/* Preguntar y Compartir, del mismo tamaño, debajo de «Agregar»; sin «Agregar», Preguntar es el botón principal. */
+.ps-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ps-two > :only-child,.ps-two:has(.ps-ask-btn) > *{grid-column:1/-1}
+.ps-ghost{min-height:44px;border-color:var(--c-line);border-radius:12px;color:var(--c-ink);font-size:14.5px}
+.ps-ghost svg{width:18px;height:18px}
 .ps-ask-btn{min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
 .sheet-info{padding:56px 20px 8px}
 .sheet-info h2{font:700 26px/1.1 var(--serif)}
@@ -283,22 +329,25 @@ html{touch-action:manipulation}
 .menu a{display:block;padding:14px 0;border-bottom:1px solid var(--c-line);color:var(--c-ink);font:600 26px/1.1 var(--serif);text-decoration:none}
 .menu-foot{display:grid;justify-items:start;gap:16px;padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
 .menu-foot .ec{height:28px}
-.order{padding:56px 20px 8px}
-.order h2{font:700 28px/1.1 var(--serif)}
+.order{padding:12px 20px 8px}
+/* Título, cuántos productos y «Vaciar» arriba, lejos de «Enviar»; a la derecha queda el botón de cerrar. */
+.o-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding-right:44px}
+.o-head h2{font:700 28px/1.1 var(--serif)}
+.o-head p{grid-column:1;font-size:13.5px}
+.o-vaciar{grid-row:1;grid-column:2;min-height:44px;padding:0 6px;font-size:14px}
 .olines{margin:12px 0 0;padding:0;list-style:none}
 .oline{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--c-line)}
 .oline .ph{width:56px;height:56px;border-radius:10px}
 .oline-txt{display:grid;gap:1px;min-width:0;font-size:14px}
 .oline-txt b{font-size:15px}
-.oline-sub{color:var(--price);font-weight:700}
-.oline-sub small{color:var(--c-muted);font-weight:500}
+.oline-x{color:var(--c-muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.oline-sub{color:var(--price);font-weight:700;font-variant-numeric:tabular-nums}
 .qty.sm{flex:none;width:112px;height:38px}
 .o-empty{display:grid;justify-items:start;gap:12px;padding:16px 0;color:var(--c-muted)}
 .order-foot{display:grid;gap:10px;padding:14px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line);background:var(--paper)}
-.order-foot:has(#o-form[hidden]){display:none}
 .total{display:flex;align-items:baseline;justify-content:space-between;font-size:17px;font-weight:700}
 .total b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-.o-form{display:grid;gap:10px}
+.o-form{display:grid;gap:12px;margin-top:18px}
 .o-fields{display:grid;gap:8px}
 .o-fields label{display:grid;gap:4px;color:var(--c-ink-2);font-size:13px;font-weight:600}
 .o-aviso{margin:0;padding:9px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn-ink);font-size:13px;line-height:1.4}
@@ -309,9 +358,14 @@ html{touch-action:manipulation}
 .o-modo label:has(input:checked){background:var(--paper);color:var(--c-ink);box-shadow:0 1px 3px rgba(33,28,22,.16)}
 .o-modo label:has(input:focus-visible){outline:2px solid var(--c-ink);outline-offset:2px}
 .o-linea{display:flex;justify-content:space-between;color:var(--c-ink-2);font-size:14px;font-variant-numeric:tabular-nums}
-.o-form .btn-brand{margin-top:10px;min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
-.o-form .link{justify-self:center}
-body:has(.sheet-bg) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto} /* con una hoja abierta el aviso no tapa sus botones */
+.order-foot .btn-brand{min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
+/* El aviso sale abajo, con «Deshacer» cuando se puede; con una hoja abierta, encima de su pie (lo mide hojas.component.ts). */
+/* left:50% le dejaba al aviso solo media pantalla de ancho: el texto partía en cinco líneas. */
+#toast{left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;width:fit-content;max-width:520px;margin:0 auto;transform:translateY(12px)}
+#toast.show{transform:none}
+#toast button{flex:none;min-height:44px;margin:-11px -8px -11px 0;padding:0 8px;border:0;background:none;color:var(--accent);font-weight:700;pointer-events:auto}
+#toast button:focus-visible{outline-color:var(--accent)}
+body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
 
 /* No disponible */
 .na{display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center}
@@ -348,7 +402,7 @@ body:has(.sheet-bg) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto
 /* El fondo oscuro y el pie de la hoja no arrastran la página de atrás (iPhone ignora overflow:hidden a medias). */
 .sheet-bg{touch-action:none}
 .drawer .sheet-scroll{flex:1}
-.sheet .grab{position:absolute;top:8px;left:50%;z-index:2;width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.85);transform:translateX(-50%)}
+.sheet .grab{position:absolute;top:8px;left:50%;z-index:2;width:40px;height:4px;border-radius:2px;background:var(--c-line);transform:translateX(-50%)}
 .sheet-close{position:absolute;top:14px;right:14px;z-index:3}
 .sheet-ph{aspect-ratio:1;border-radius:var(--r-xl) var(--r-xl) 0 0}
 .sheet-cta{padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -444,10 +498,16 @@ body:has(.sheet-bg) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto
   .foot-legal{grid-template-columns:minmax(0,1fr) auto;align-items:center}
   .cat-hero{padding:136px 32px 96px}
   .cat-hero h1{font-size:64px}
-  .cat-hero p:not(.eyebrow){font-size:18px}
+  .cat-hero p:not(.eyebrow){display:block;font-size:18px}
   .cat-wrap{margin-top:-44px;padding:26px 32px 72px}
-  .cat-tools{grid-template-columns:minmax(0,1fr) auto auto;gap:12px;margin:16px 0 8px}
+  .crumbs{display:flex}
+  .cat-tools{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;margin:16px 0 8px;padding:0;background:none}
+  html:has(.cat-tools){scroll-padding-top:84px}
   .c-search{grid-column:auto}
+  .c-search button{display:grid}
+  .c-select{display:block}
+  .cat-chips,.orden-btn{display:none}
+  .active-f{width:auto}
   .filters-btn{display:none}
   .view-tog{display:flex;overflow:hidden;border:1px solid var(--c-line);border-radius:12px;background:#fff}
   .view-tog button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--c-muted)}
@@ -468,6 +528,7 @@ body:has(.sheet-bg) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto
   .sheet-bg:has(.drawer){align-items:stretch;justify-content:flex-end;padding:0}
   .sheet.drawer{max-width:440px;max-height:none;height:100%;border-radius:0;animation:slide .32s var(--ease)}
   #toast{bottom:32px}
+  body:has(.sheet-bg) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto} /* en el computador las hojas no llegan abajo */
 }
 @media(min-width:960px) and (max-width:1199px){
   .sellos{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:0}
