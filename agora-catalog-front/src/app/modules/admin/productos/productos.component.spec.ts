@@ -1,5 +1,8 @@
 import {HttpTestingController} from '@angular/common/http/testing';
+import {Component, Type} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
+import {provideRouter, Router} from '@angular/router';
+import {RouterTestingHarness} from '@angular/router/testing';
 
 import {commonTestProviders} from '../../../../testing/test-providers';
 import {ProductosComponent} from './productos.component';
@@ -44,5 +47,39 @@ describe('Productos en computador', () => {
     f.componentInstance.buscar$.next('jamón');
     await new Promise(r => setTimeout(r, 350));
     expect(http.expectOne(r => r.url.endsWith('/admin/productos')).request.params.get('categoria')).toBeNull();
+  });
+});
+
+@Component({template: ''})
+class Formulario {}
+
+describe('Productos: la dirección', () => {
+
+  it('si las categorías llegan cuando ya se tocó «+ Nuevo», el formulario se abre igual', async () => {
+    let descargado!: (formulario: Type<unknown>) => void;
+    const descarga = new Promise<Type<unknown>>(r => descargado = r);
+    TestBed.configureTestingModule({providers: [...commonTestProviders, provideRouter([
+      {path: 'admin/productos', component: ProductosComponent},
+      {path: 'admin/productos/nuevo', loadComponent: () => descarga},
+    ])]});
+    await RouterTestingHarness.create('/admin/productos');
+    const router = TestBed.inject(Router);
+
+    const toque = router.navigateByUrl('/admin/productos/nuevo');
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/admin/categorias')).flush([]);
+    descargado(Formulario);
+    await toque;
+    expect(router.url).toBe('/admin/productos/nuevo');
+  });
+
+  it('un filtro elegido queda en la dirección, para volver a la lista donde estaba', async () => {
+    TestBed.configureTestingModule({providers: [...commonTestProviders, provideRouter([{path: 'admin/productos', component: ProductosComponent}])]});
+    const lista = await (await RouterTestingHarness.create()).navigateByUrl('/admin/productos', ProductosComponent);
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/admin/categorias')).flush([]);
+
+    lista.filtrar({categoria: 7});
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/admin/productos?categoria=7'));
+    lista.irA(2);
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/admin/productos?categoria=7&page=2'));
   });
 });

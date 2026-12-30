@@ -221,6 +221,7 @@ export class ProductosComponent implements OnInit {
 
   filtrar(cambio: Partial<FiltroProductos>): void {
     this.filtro.update(f => ({...f, ...cambio, page: 0}));
+    this.anotarFiltros();
     this.cargar();
     if (this.escritorio()) this.arriba();
   }
@@ -231,6 +232,7 @@ export class ProductosComponent implements OnInit {
 
   irA(page: number): void {
     this.filtro.update(f => ({...f, page}));
+    this.anotarFiltros();
     this.cargar();
     this.arriba();
   }
@@ -288,15 +290,21 @@ export class ProductosComponent implements OnInit {
     });
   }
 
-  private cargar(): void {
+  /**
+   * Los filtros quedan en la URL: volver del formulario deja la lista donde estaba. Solo cuando la persona los cambia:
+   * hecha al llegar datos, esta navegación cancela la de un toque que ya va en camino («+ Nuevo»).
+   */
+  private anotarFiltros(): void {
     const f = this.filtro();
-    // Los filtros quedan en la URL: volver del formulario deja la lista donde estaba.
     void this.router.navigate([], {
       queryParams: {q: f.q || null, categoria: f.categoria, disponible: f.disponible, page: f.page || null},
       replaceUrl: true
     });
+  }
+
+  private cargar(): void {
     this.cargando.set(true);
-    this.api.productos(f, this.escritorio() ? POR_PAGINA_ESCRITORIO : POR_PAGINA).subscribe({
+    this.api.productos(this.filtro(), this.escritorio() ? POR_PAGINA_ESCRITORIO : POR_PAGINA).subscribe({
       next: pg => {
         this.pagina.set(pg);
         this.cargando.set(false);
