@@ -2,7 +2,7 @@ import {afterNextRender, afterRenderEffect, Component, computed, DestroyRef, Ele
 import {ActivatedRoute, RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
-import {categoriasVisibles, leerFiltros, lineas, ORDENES, plural, tamanos, textoPrecio, version} from './catalogo.util';
+import {categoriasVisibles, FILTROS_VACIOS, leerFiltros, lineas, ORDENES, plural, tamanos, textoPrecio, version} from './catalogo.util';
 import {IconoComponent} from './icono.component';
 import {TarjetaComponent, VacioComponent} from './piezas.component';
 
@@ -141,6 +141,7 @@ export class FiltrosComponent {
         </div>
         <div class="cat-layout">
           <aside class="filters" aria-label="Filtros">
+            <h2 class="sr">Filtros</h2>
             <div class="f-card"><cat-filtros [cuantas]="10" /></div>
             @if (store.hayWhatsapp()) {
               <div class="help-card">
@@ -151,6 +152,7 @@ export class FiltrosComponent {
             }
           </aside>
           <div>
+            <h2 class="sr">Productos</h2>
             <div class="res-head">
               <p id="rcount" aria-live="polite">{{ plural(store.resultados().length, 'producto') }}</p>
               <button type="button" class="orden-btn" (click)="store.hoja.set({tipo: 'filtros'})">Orden: <b>{{ ordenActual() }}</b></button>
@@ -168,7 +170,7 @@ export class FiltrosComponent {
                     <h3>Pide en tres pasos</h3>
                     <ol>
                       <li>Elige tus productos y cuántos quieres.</li>
-                      <li>Revisa la lista en «Mi pedido».</li>
+                      <li>Revisa la lista en «Mi&nbsp;pedido».</li>
                       <li>Envíala por WhatsApp: {{ n.nombreCorto || n.nombre }} te confirma total y domicilio.</li>
                     </ol>
                     <button type="button" class="btn how-btn" (click)="store.hoja.set({tipo: 'pedido'})"><svg catIcono="cart"></svg>Ver mi pedido</button>
@@ -176,9 +178,18 @@ export class FiltrosComponent {
                 }
               } @else {
                 <div class="no-hits">
-                  <b>{{ f.q ? 'No encontramos “' + f.q + '”' : 'Ningún producto con estos filtros' }}</b>
-                  <span>Prueba con otra palabra o quita filtros{{ store.hayWhatsapp() ? ', o pregúntanos por WhatsApp' : '' }}.</span>
-                  <button type="button" class="btn" (click)="limpiar()">Quitar filtros</button>
+                  <b>{{ f.q ? 'No encontramos «' + f.q + '»' : 'Ningún producto con estos filtros' }}</b>
+                  <span>{{ store.activos() ? 'Quita los filtros y mira en todo el catálogo' : 'Prueba con otra palabra' }}{{ store.hayWhatsapp() ? ', o pregúntanos por WhatsApp' : '' }}.</span>
+                  <div class="no-hits-btns">
+                    @if (store.activos()) {
+                      <button type="button" class="btn" (click)="quitarFiltros()">Quitar filtros</button>
+                    } @else {
+                      <button type="button" class="btn" (click)="borrarBusqueda()">Borrar la búsqueda</button>
+                    }
+                    @if (store.hayWhatsapp()) {
+                      <button type="button" class="btn" (click)="store.escribir(f.q ? 'Hola, busco ' + f.q + ' y no lo encontré en su catálogo. ¿Lo tienen?' : msgBusco)"><svg catIcono="wa"></svg>Preguntar por WhatsApp</button>
+                    }
+                  </div>
                 </div>
               }
             </div>
@@ -296,8 +307,15 @@ export class CatalogoPageComponent {
     afterNextRender(() => this.grilla()?.nativeElement.querySelectorAll<HTMLElement>('.pc-hit')[primero]?.focus(), {injector: this.injector});
   }
 
-  limpiar(): void {
-    this.store.filtrar({cats: [], promo: false, mas: false, disp: false, favs: false, col: 0, q: '', min: 0, max: 0});
+  /** Sin resultados: se quitan los filtros y se conserva lo escrito. El foco no va al buscador: en el celular abriría el teclado encima de la lista. */
+  quitarFiltros(): void {
+    const {q, orden, lista} = this.store.filtros();
+    this.store.filtrar({...FILTROS_VACIOS, q, orden, lista});
+    afterNextRender(() => this.grilla()?.nativeElement.querySelector<HTMLElement>('.pc-hit, .no-hits .btn')?.focus(), {injector: this.injector});
+  }
+
+  borrarBusqueda(): void {
+    this.store.filtrar({q: ''});
     this.buscador()?.nativeElement.focus();
   }
 

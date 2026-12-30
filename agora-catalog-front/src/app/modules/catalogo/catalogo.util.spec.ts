@@ -1,7 +1,7 @@
 import {Categoria, Negocio, Producto} from './catalogo.models';
 import {
-  categoriasVisibles, cop, costoDomicilio, estadoHorario, filtrosAQuery, leerFiltros, mensajePedido, norm, phone, resumenDomicilio,
-  resumenHorario, tamanos, textoPrecio, tramosDePrecio, version
+  categoriasVisibles, contiene, cop, costoDomicilio, estadoHorario, filtrosAQuery, leerFiltros, mensajePedido, norm, palabras, phone,
+  resumenDomicilio, resumenHorario, tamanos, textoPrecio, tramosDePrecio, version
 } from './catalogo.util';
 
 const queso = {
@@ -17,6 +17,18 @@ describe('catalogo.util', () => {
     expect(cop(1250000)).toBe('$1.250.000');
     expect(phone('573163218276')).toBe('+57 316 321 8276');
     expect(norm('Lácteos')).toBe('lacteos');
+  });
+
+  it('busca cada palabra en cualquier orden, en plural o en singular', () => {
+    const hay = (texto: string, busca: string) => contiene(texto, palabras(busca));
+    expect(hay('Chorizo Santarrosano Zenú', 'chorizos')).toBe(true);
+    expect(hay('Salchichón cervecero', 'Salchichones')).toBe(true);
+    expect(hay('Leche entera', 'leches')).toBe(true);
+    expect(hay('Mayonesa Bary Kl', 'bary mayonesa')).toBe(true);
+    expect(hay('Salsa Ajo Bary', 'salsa de ajo')).toBe(true);
+    expect(hay('Queso campesino', 'queso bloque')).toBe(false);
+    // Una palabra corta no pierde la «s»: «gas» no es «ga», y «tres» no puede quedar en «tr».
+    expect([palabras('gas'), palabras('tres'), palabras('la'), palabras('  ')]).toEqual([['gas'], ['tre'], ['la'], []]);
   });
 
   it('pide cada foto en el tamaño que se ve', () => {

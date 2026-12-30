@@ -248,7 +248,7 @@ Diseño pedido por el cliente: portada fotográfica oscura con titular serif gra
 
 **Catálogo** (`/c/:publicId/catalogo`)
 - Encabezado con foto: antetítulo "Nuestro catálogo", `catalogo_titulo` + `catalogo_acento` en cursiva, `catalogo_subtitulo` y migas (Inicio / Catálogo).
-- Búsqueda (sin tildes ni mayúsculas, en nombre, presentación, descripción y categoría), orden (relevancia, menor y mayor precio, A-Z) y vista cuadrícula o lista (computador).
+- Búsqueda (sin tildes ni mayúsculas, en nombre, presentación, descripción y categoría; cada palabra en cualquier orden, en singular o en plural, sin contar «de», «la», «con»…: «chorizos» encuentra «Chorizo» y «salsa de ajo» encuentra «Salsa Ajo Bary»), orden (relevancia, menor y mayor precio, A-Z) y vista cuadrícula o lista (computador).
 - Filtros: categorías (varias, con conteo), rango de precio, solo promociones, "En stock" y "Mis favoritos" (solo si el visitante guardó alguno). En computador van en una tarjeta a la izquierda con otra tarjeta "¿No encuentras algo en específico?" que abre WhatsApp; en celular, en una hoja "Filtros" con "Ver N resultados".
 - Los filtros activos se muestran como chips que se quitan con un toque y viven en la URL (`?cat=1,3&promo=1&q=queso&min=&max=&orden=&vista=&col=&fav=1`), para compartir una búsqueda.
 - Si la última fila de la cuadrícula queda incompleta, una tarjeta oscura "Pide en tres pasos" (elige, revisa en «Mi pedido», envía por WhatsApp; el negocio confirma total y domicilio) ocupa las celdas libres, con el botón "Ver mi pedido". Se recalcula al cambiar el ancho; no sale en vista de lista, sin pedido por WhatsApp ni cuando la fila está completa.

@@ -6,7 +6,8 @@ import {escritorio} from '@app/shared/utils/escritorio';
 
 import {CatalogoPublico, Filtros, Hoja, Producto} from './catalogo.models';
 import {
-  claveDe, deClave, efectivo, estadoHorario, FILTROS_VACIOS, filtrosAQuery, LineaPedido, MSG_GENERAL, norm, porRelevancia, tramosDePrecio, waHref
+  claveDe, contiene, deClave, efectivo, estadoHorario, FILTROS_VACIOS, filtrosAQuery, LineaPedido, MSG_GENERAL, palabras, porRelevancia,
+  tramosDePrecio, waHref
 } from './catalogo.util';
 
 type Estado = 'cargando' | 'listo' | 'no-disponible' | 'error';
@@ -188,14 +189,14 @@ export class CatalogoStore {
   });
 
   readonly resultados = computed(() => {
-    const f = this.filtros(), q = norm(f.q), precios = this.precios();
+    const f = this.filtros(), q = palabras(f.q), precios = this.precios();
     const col = this.data()?.colecciones.find(c => c.id === f.col);
     const cats = new Map(this.categorias().map(c => [c.id, c.nombre]));
     const L = this.productos().filter(p =>
       (!f.cats.length || f.cats.includes(p.categoriaId))
       && (!f.promo || (precios && !!p.ofertaVigente)) && (!f.mas || p.destacado) && (!f.disp || p.disponible)
       && (!f.favs || this.favoritos().has(p.id)) && (!col || col.productos.includes(p.id))
-      && (!q || norm(`${p.nombre} ${p.presentacion ?? ''} ${p.presentaciones.map(v => v.nombre).join(' ')} ${p.descripcion ?? ''} ${cats.get(p.categoriaId) ?? ''}`).includes(q))
+      && (!q.length || contiene(`${p.nombre} ${p.presentacion ?? ''} ${p.presentaciones.map(v => v.nombre).join(' ')} ${p.descripcion ?? ''} ${cats.get(p.categoriaId) ?? ''}`, q))
       && (!precios || ((!f.min || efectivo(p) >= f.min) && (!f.max || efectivo(p) <= f.max))));
     if (f.orden === 'menor') return L.sort((a, b) => efectivo(a) - efectivo(b));
     if (f.orden === 'mayor') return L.sort((a, b) => efectivo(b) - efectivo(a));
@@ -237,7 +238,6 @@ export class CatalogoStore {
     this.limite.update(n => n + TANDA);
   }
 
-  /** "Busca salchichón, queso, …" con los primeros productos. */
   /** El mismo corte del CSS del catálogo (960 px). */
   private readonly ancho = escritorio(960);
   /** En computador, ejemplos del catálogo; en el celular, «Busca un producto», que se lee completo (los ejemplos se cortaban). */

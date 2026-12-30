@@ -9,13 +9,21 @@ html{touch-action:manipulation}
 @media (pointer:coarse){input:not([type=checkbox],[type=radio],[type=range]),select,textarea{font-size:16px!important}}
 /* Con el dedo, zona táctil de unos 44 px sin cambiar cómo se ven: un ::after invisible más grande que el botón. */
 @media (pointer:coarse){
-.qty button,.crumbs a,.see-all,.foot-legal button,.cat-chip,.orden-btn{position:relative}
-.heart::after,.qty button::after,.crumbs a::after,.see-all::after,.foot-legal button::after,.cat-chip::after,.orden-btn::after{content:"";position:absolute;inset:-4px}
+.btn{min-height:44px}
+.qty button,.crumbs a,.see-all,.v-link,.foot-legal button,.cat-chip,.fchip,.orden-btn,.icon-btn,.cart-btn{position:relative}
+.heart::after,.qty button::after,.crumbs a::after,.see-all::after,.v-link::after,.foot-legal button::after,.cat-chip::after,.fchip::after,.orden-btn::after,.icon-btn::after,.cart-btn::after,.sheet-close::after{content:"";position:absolute;inset:-4px}
 .orden-btn::after{inset:-12px -6px}
-.qty button::after{inset:-3px -5px}
+.qty button::after{inset:-4px -5px}
 .qty.paso button::after{inset:0 -6px}
-.crumbs a::after,.see-all::after,.foot-legal button::after{inset:-13px -6px}
+.crumbs a::after,.see-all::after,.v-link::after,.foot-legal button::after{inset:-13px -6px}
 }
+/* Las piezas base son del panel (tinta zinc): en la tienda toman los tonos cálidos. «No disponible» es de Agorá y no cambia. */
+.store,.cat-sheet,#toast{--ink:var(--c-ink);--ink-2:var(--c-ink-2);--muted:var(--c-muted);--faint:var(--c-muted);--line:var(--c-line);--line-2:var(--c-line);--wash:var(--sand)}
+.store ::placeholder,.cat-sheet ::placeholder{color:var(--c-muted);opacity:1}
+/* La «x» para borrar lo escrito, en la tinta de la tienda y del tamaño de un dedo. */
+.store [type=search]::-webkit-search-cancel-button,.cat-sheet [type=search]::-webkit-search-cancel-button{-webkit-appearance:none;flex:none;width:32px;height:32px;background:var(--c-muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/18px no-repeat;cursor:pointer}
+/* Con el campo vacío no reserva su lugar: cortaba «Busca una categoría». */
+.store [type=search]:placeholder-shown::-webkit-search-cancel-button,.cat-sheet [type=search]:placeholder-shown::-webkit-search-cancel-button{display:none}
 .store{overflow-x:clip;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");min-height:100vh;background:var(--cream);color:var(--c-ink);caret-color:var(--brand)}
 /* Con poco contenido (negocio sin productos) el pie queda abajo y no flotando a media pantalla. */
 .store{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -69,11 +77,10 @@ html{touch-action:manipulation}
 /* Sin titular propio va el nombre del negocio, que puede tener 120 letras: más chico para que no ocupe toda la portada. */
 .hero h1.largo{font-size:clamp(26px,7.4vw,32px);line-height:1.1}
 .hero h1 em{display:block;color:var(--accent);font-style:italic;animation:lift .5s .1s var(--ease) both}
-.hero-sub{max-width:34ch;margin-top:14px;color:#ECE4D6;font-size:16px;line-height:1.5}
+.hero-sub{max-width:34ch;margin-top:14px;color:#ECE4D6;font-size:16px;line-height:1.5;text-wrap:pretty}
 .hero-find{display:flex;align-items:center;height:50px;margin-top:22px;overflow:hidden;border-radius:10px;background:var(--paper);color:var(--c-ink)}
 .hero-find:focus-within{box-shadow:0 0 0 3px var(--accent)}
 .hero-find input{flex:1;min-width:0;height:100%;padding:0 4px 0 16px;border:0;background:none;outline:none}
-.hero-find input::placeholder{color:var(--c-muted)}
 .hero-find button{display:grid;place-items:center;flex:none;width:48px;height:100%;border:0;background:none;color:var(--c-ink-2)}
 .hero-cta{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none;transition:filter .15s}
 .hero-cta:hover{filter:brightness(1.07)}
@@ -85,7 +92,8 @@ html{touch-action:manipulation}
 
 /* Mostrador crema */
 .counter{position:relative;background:var(--cream) var(--grain)}
-.wave{position:absolute;left:0;right:0;top:-26px;display:block;width:100%;height:27px;fill:var(--cream);pointer-events:none}
+/* El tono medio de la crema con su grano: con la crema lisa, la ola se veía como una franja más clara que su sección. */
+.wave{position:absolute;left:0;right:0;top:-26px;display:block;width:100%;height:27px;fill:#F2EADD;pointer-events:none}
 .circles{display:flex;gap:14px;padding:22px 16px 4px;overflow-x:auto;scrollbar-width:none}
 .circles::-webkit-scrollbar,.plan-rail::-webkit-scrollbar,.prow::-webkit-scrollbar{display:none}
 .circle{display:grid;flex:none;justify-items:center;gap:7px;width:72px;color:var(--c-ink);font-size:12.5px;font-weight:600;line-height:1.2;text-align:center;text-decoration:none}
@@ -93,10 +101,11 @@ html{touch-action:manipulation}
 .circle-all .ph{display:grid;place-items:center;background:var(--sand)}
 .circle-all svg{width:24px;height:24px}
 .circle-all span:last-child{font-weight:700}
-.planes{position:relative;padding:30px 0 8px;background:radial-gradient(70% 60% at 50% 0%,rgba(255,252,245,.75),rgba(255,252,245,0) 70%)}
+/* La luz nace dentro de la sección y se apaga antes de sus bordes: pegada al borde dejaba una costura recta. Abajo, lugar para la ola. */
+.planes{position:relative;padding:30px 0 36px;background:radial-gradient(70% 30% at 50% 30%,rgba(255,252,245,.75),rgba(255,252,245,0))}
 .side-note,.deco{display:none}
 .sec-title{padding:0 16px;font:700 30px/1.1 var(--serif);letter-spacing:-.01em;text-align:center}
-.sec-sub{margin-top:8px;padding:0 16px;color:var(--c-ink-2);text-align:center}
+.sec-sub{margin-top:8px;padding:0 16px;color:var(--c-ink-2);text-align:center;text-wrap:balance}
 .plan-rail{display:flex;gap:12px;padding:20px 16px 8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;scrollbar-width:none}
 .plan{display:grid;flex:none;grid-template-columns:42% minmax(0,1fr);width:min(310px,82vw);min-height:150px;overflow:hidden;border-radius:16px;background:var(--sand);color:inherit;text-decoration:none;background-image:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,0) 60%);box-shadow:0 0 0 1px rgba(33,28,22,.04),0 14px 26px -20px rgba(70,45,20,.5);scroll-snap-align:start;transition:transform .3s var(--ease),box-shadow .3s}
 .plan > img,.plan > .ph-none{width:100%;height:100%;object-fit:cover}
@@ -122,6 +131,9 @@ html{touch-action:manipulation}
 .pc{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:14px;background:var(--paper);box-shadow:0 0 0 1px rgba(33,28,22,.05),0 1px 2px rgba(33,28,22,.06),0 14px 28px -18px rgba(70,45,20,.45);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
 @media(hover:hover){.pc:hover{box-shadow:0 0 0 1px rgba(33,28,22,.05),0 2px 4px rgba(33,28,22,.06),0 26px 40px -22px rgba(70,45,20,.55);transform:translateY(-4px)}}
 .pc-hit{display:flex;flex:1;flex-direction:column;padding:0;border:0;background:none;color:inherit;text-align:left}
+/* El foco rodea la tarjeta: adentro, su borde redondeado recortaba el anillo y solo se veía una raya. */
+.pc:has(.pc-hit:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
+.pc:has(.pc-hit:focus-visible) .pc-hit{outline:none} /* con :has(): un navegador sin él conserva el anillo de siempre */
 .pc .ph{width:100%;aspect-ratio:1;background:var(--sand)}
 .pc .ph img{transition:transform .6s var(--ease)}
 .pc-hit:hover .ph img{transform:scale(1.04)}
@@ -180,7 +192,7 @@ html{touch-action:manipulation}
 .band-in{display:grid;justify-items:start;gap:12px;width:100%;max-width:1240px;margin:0 auto}
 .band h2{font:600 44px/1.02 var(--serif);letter-spacing:-.015em}
 .band-in p{max-width:36ch;color:#ECE4D6}
-.visit{position:relative;padding:34px 16px 52px;background:radial-gradient(60% 55% at 50% 0%,rgba(255,252,245,.8),rgba(255,252,245,0) 70%),var(--cream) var(--grain);scroll-margin-top:64px}
+.visit{position:relative;padding:34px 16px 52px;background:radial-gradient(60% 34% at 50% 34%,rgba(255,252,245,.8),rgba(255,252,245,0)),var(--cream) var(--grain);scroll-margin-top:64px}
 .v-in{display:grid;justify-items:center;max-width:1040px;margin:0 auto;text-align:center}
 .v-shop{width:230px;height:auto;color:color-mix(in srgb,var(--accent) 52%,#3A2706)}
 .visit-note{margin-top:14px;color:color-mix(in srgb,var(--accent) 58%,#3A2706);font:400 30px/1.05 var(--script);transform:rotate(-4deg)}
@@ -191,17 +203,18 @@ html{touch-action:manipulation}
 /* 170 px: cada tarjeta deja lugar al número completo («+57 316 321 8276»); si no caben dos, van una debajo de otra.
    min-width:0: sin él la grilla pedía el ancho de dos columnas y en 360 px se salía de la pantalla. */
 .v-was{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;width:100%;min-width:0;max-width:640px;margin-top:24px}
-.v-wa{display:flex;align-items:center;gap:clamp(7px,2vw,14px);min-width:0;min-height:58px;padding:8px clamp(8px,2.4vw,20px) 8px 8px;border-radius:14px;background:var(--brand);color:#fff;text-align:left;text-decoration:none;box-shadow:0 16px 26px -20px rgba(20,30,15,.9);transition:transform .2s var(--ease),filter .15s}
+/* El número crece con el ancho del botón, no con el de la pantalla: a 360 px el botón ocupa toda la fila y el número salía en 11 px. */
+.v-wa{container-type:inline-size;display:flex;align-items:center;gap:clamp(7px,2vw,14px);min-width:0;min-height:58px;padding:8px clamp(8px,2.4vw,20px) 8px 8px;border-radius:14px;background:var(--brand);color:#fff;text-align:left;text-decoration:none;box-shadow:0 16px 26px -20px rgba(20,30,15,.9);transition:transform .2s var(--ease),filter .15s}
 .v-wa:hover{filter:brightness(1.15);transform:translateY(-2px)}
 .v-wa-ic{display:grid;place-items:center;flex:none;width:clamp(26px,7vw,44px);height:clamp(26px,7vw,44px);border-radius:50%;background:rgba(255,255,255,.14)}
 .v-wa-ic svg{width:clamp(16px,4.4vw,22px);height:clamp(16px,4.4vw,22px)}
 .v-wa>span:last-child{min-width:0}
-.v-wa small{display:block;color:rgba(255,255,255,.78);font-size:clamp(11px,3vw,12.5px)}
-.v-wa b{display:block;overflow:hidden;font-size:clamp(11px,3.1vw,18px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:nowrap;text-overflow:ellipsis}
+.v-wa small{display:block;color:rgba(255,255,255,.78);font-size:12.5px}
+.v-wa b{display:block;overflow:hidden;font-size:clamp(12px,7.7cqi,18px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:nowrap;text-overflow:ellipsis}
 .v-info{display:grid;width:100%;max-width:900px;margin:30px 0 0}
 .v-item{display:grid;align-content:start;gap:6px;padding:18px 8px;border-top:1px solid var(--c-line)}
 .v-item:first-child{border-top:0}
-.v-item dt{color:color-mix(in srgb,var(--accent) 52%,#3A2706);font:italic 600 19px/1.2 var(--serif)}
+.v-item dt{color:color-mix(in srgb,var(--accent) 40%,#3A2706);font:italic 600 19px/1.2 var(--serif)}
 .v-item dd span{text-wrap:balance}
 .v-item dd{display:grid;justify-items:center;gap:8px;margin:0;text-wrap:pretty;color:var(--c-ink-2);font-size:15px;line-height:1.45}
 .v-estado{display:inline-flex;align-items:center;gap:7px;color:var(--c-ink);font-size:14px;font-weight:700}
@@ -238,9 +251,8 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .c-search{display:flex;flex:1;min-width:0;grid-column:1/-1;align-items:center;gap:8px;height:48px;padding-left:14px;overflow:hidden;border:1px solid var(--c-line);border-radius:12px;background:#fff;color:var(--c-muted)}
 .c-search:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
 .c-search input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;color:var(--c-ink);text-overflow:ellipsis}
-.c-search input::placeholder{color:var(--c-muted)}
 .c-search button{display:none;place-items:center;flex:none;width:52px;height:100%;border:0;background:var(--brand);color:#fff}
-.c-select{height:44px;padding:0 34px 0 12px;border:1px solid var(--c-line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236F655A' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;font-weight:600;appearance:none}
+.c-select{height:48px;padding:0 34px 0 12px;border:1px solid var(--c-line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236F655A' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;font-weight:600;appearance:none}
 .filters-btn{flex:none;min-height:48px;border-color:var(--c-line)}
 .view-tog,.filters,.c-select{display:none}
 /* Pastillas: todo, favoritos y cada categoría a un toque, en una fila que se desliza de lado. */
@@ -267,14 +279,16 @@ html:has(.cat-tools){scroll-padding-top:140px}
 /* La lista llega por tandas: «Ver más productos» al final de cada una. */
 .tanda{display:grid;justify-items:center;gap:10px;margin-top:22px;color:var(--c-muted);font-size:14px;text-align:center}
 .tanda-btn{width:100%;max-width:360px;min-height:48px;font-size:15px;font-weight:700}
-.no-hits .btn{margin-top:6px}
+.no-hits span{text-wrap:balance}
+.no-hits-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.no-hits .btn{margin-top:6px;color:var(--c-ink)}
 .as-list{grid-template-columns:minmax(0,1fr)}
 .as-list .pc{flex-direction:row;flex-wrap:wrap}
 .as-list .pc-hit{flex:1 1 240px;flex-direction:row}
 .as-list .pc .ph{flex:none;width:112px;height:auto;aspect-ratio:1}
 .as-list .pc-body{padding-bottom:12px}
 .as-list .buy{flex:1 1 100%;padding-top:0}
-.as-list .heart{left:66px;right:auto}
+.as-list .heart{top:68px;left:68px;right:auto} /* abajo a la derecha de la foto: arriba tapaba la etiqueta */
 .f-group{display:grid;gap:2px}
 .f-group h3{margin-bottom:6px;font-size:15px;font-weight:700}
 .f-group h3 small{margin-left:4px;color:var(--c-muted);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
@@ -299,22 +313,27 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .f-find input:focus{outline:none}
 .f-none{padding:6px 0;color:var(--c-muted);font-size:14px}
 .f-more{display:inline-flex;align-items:center;justify-self:start;gap:4px;min-height:40px;padding:0;border:0;background:none;color:var(--c-ink);font-size:14px;font-weight:700;text-decoration:underline;text-decoration-color:var(--c-line);text-underline-offset:3px}
+@media (pointer:coarse){.f-check,.f-pill,.f-find,.f-more{min-height:44px}.fchip{height:36px}.active-f{gap:8px}}
 .f-more svg{width:16px;height:16px;transform:rotate(90deg);transition:transform .2s var(--ease)}
 .f-more[aria-expanded=true] svg{transform:rotate(-90deg)}
 .help-card{display:grid;gap:8px;padding:22px 16px;border-radius:16px;background:var(--brand);color:#fff}
 .help-card h3{font:600 21px/1.15 var(--serif)}
 .help-card p{color:rgba(255,255,255,.84);font-size:14px}
 .help-card .btn{justify-self:start;margin-top:6px;border-color:#fff;background:#fff;color:var(--c-ink);white-space:normal}
-.fsheet{display:grid;gap:22px;padding:56px 20px 20px}
-.fsheet h2{font:700 28px/1.1 var(--serif)}
+/* El título a la altura del botón de cerrar, como en Mi pedido. */
+.fsheet{display:grid;gap:22px;padding:18px 20px 20px}
+.fsheet h2{padding-right:48px;font:700 28px/1.1 var(--serif)}
 .f-body{display:grid;gap:22px}
 /* Pie de la hoja de filtros: «Limpiar» a la izquierda y «Ver n productos», que cambia con cada filtro, en el resto. */
 .f-foot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
 .f-foot.sheet-cta .f-clear{width:auto;padding:0 22px;border-color:var(--c-line);background:var(--paper);color:var(--c-ink)}
-.f-foot.sheet-cta .f-clear:disabled{color:var(--c-muted);cursor:default}
+.f-foot.sheet-cta .f-clear:disabled{color:var(--c-muted);opacity:.7;cursor:default}
 
 /* Hojas del catálogo */
 .cat-sheet{background:var(--paper);color:var(--c-ink)}
+.cat-sheet .input:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+.cat-sheet .m-pad{padding-top:20px}
+.cat-sheet .m-pad h2{padding-right:48px}
 .ps-ph{position:relative;width:min(100% - 36px,42vh);margin:22px auto 0}
 .ps-ph .sheet-ph{border-radius:16px;background:var(--sand)}
 .ps-ph .pc-badge{top:12px;left:12px;z-index:2}
@@ -324,7 +343,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .ps-body h2{font-size:22px;font-weight:800;line-height:1.22;letter-spacing:-.01em;text-wrap:balance}
 .ps-meta{color:var(--c-muted);font-size:13.5px}
 .ps-meta a{position:relative;color:var(--c-ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--c-line);text-underline-offset:3px}
-.ps-meta a::after{content:"";position:absolute;inset:-12px -4px}
+.ps-meta a::after{content:"";position:absolute;inset:-14px -4px}
 .ps-vars{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
 .ps-vars label{position:relative;display:grid;gap:1px;min-height:48px;align-content:center;padding:6px 14px;border:1px solid var(--c-line);border-radius:12px;background:var(--paper);cursor:pointer}
 .ps-vars b{font-size:14px;font-weight:700}
@@ -341,7 +360,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 /* «Agregar · $total»: con un total muy largo parte en dos líneas en vez de salirse. */
 .ps-buy .btn{flex:1;min-width:0;min-height:52px;padding:0 12px;border-radius:14px;font-size:16px;font-weight:700;line-height:1.15;white-space:normal}
 /* En celulares angostos (360-389 px) «Agregar · $104.000» cabe en una línea con la cantidad más corta y sin el ícono. */
-@media (max-width:389px){.qty.big{flex-basis:112px}.ps-buy .btn svg{display:none}}
+@media (max-width:389px){.qty.big{flex-basis:112px}.ps-buy .btn svg,.how:not(.wide) .how-btn svg{display:none}}
 /* Preguntar y Compartir, del mismo tamaño, debajo de «Agregar»; sin «Agregar», Preguntar es el botón principal. */
 .ps-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ps-two > :only-child,.ps-two:has(.ps-ask-btn) > *{grid-column:1/-1}
@@ -350,7 +369,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .ps-ask-btn{min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
 .sheet-info{padding:56px 20px 8px}
 .sheet-info h2{font:700 26px/1.1 var(--serif)}
-.menu{display:grid;padding:60px 20px 8px}
+.menu{display:grid;padding:6px 20px 8px} /* «Cerrar» queda en la fila de la primera opción */
 .menu a{display:block;padding:14px 0;border-bottom:1px solid var(--c-line);color:var(--c-ink);font:600 26px/1.1 var(--serif);text-decoration:none}
 .menu-foot{display:grid;justify-items:start;gap:16px;padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
 .menu-foot .ec{height:28px}
@@ -359,7 +378,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .o-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding-right:44px}
 .o-head h2{font:700 28px/1.1 var(--serif)}
 .o-head p{grid-column:1;font-size:13.5px}
-.o-vaciar{grid-row:1;grid-column:2;min-height:44px;padding:0 6px;font-size:14px}
+.o-head .o-vaciar{grid-row:1;grid-column:2;min-height:44px;padding:0 6px;font-size:14px}
 .olines{margin:12px 0 0;padding:0;list-style:none}
 .oline{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--c-line)}
 .oline .ph{width:56px;height:56px;border-radius:10px}
@@ -368,10 +387,12 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .oline-x{color:var(--c-muted);font-size:12.5px;font-variant-numeric:tabular-nums}
 .oline-sub{color:var(--price);font-weight:700;font-variant-numeric:tabular-nums}
 .qty.sm{flex:none;width:112px;height:38px}
-.o-empty{display:grid;justify-items:start;gap:12px;padding:16px 0;color:var(--c-muted)}
+.o-empty{display:grid;justify-items:start;gap:12px;padding:16px 0 76px;color:var(--c-muted)} /* abajo, lugar para «Pedido vaciado · Deshacer» */
+.o-empty .btn{color:var(--c-ink)}
 .order-foot{display:grid;gap:10px;padding:14px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line);background:var(--paper)}
 .total{display:flex;align-items:baseline;justify-content:space-between;font-size:17px;font-weight:700}
 .total b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.order-foot .hint,.o-aviso{text-wrap:pretty}
 .o-form{display:grid;gap:12px;margin-top:18px}
 .o-fields{display:grid;gap:8px}
 .o-fields label{display:grid;gap:4px;color:var(--c-ink-2);font-size:13px;font-weight:600}
@@ -388,7 +409,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .order-foot .btn-brand{min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
 /* El aviso sale abajo, con «Deshacer» cuando se puede; con una hoja abierta, encima de su pie (lo mide hojas.component.ts). */
 /* left:50% le dejaba al aviso solo media pantalla de ancho: el texto partía en cinco líneas. */
-#toast{left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;width:fit-content;max-width:520px;margin:0 auto;transform:translateY(12px)}
+#toast{left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;width:fit-content;max-width:520px;margin:0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.14),var(--sh-2);transform:translateY(12px)} /* el filo claro lo separa del encabezado y del pie, también oscuros */
 #toast.show{transform:none}
 #toast button{flex:none;min-height:44px;margin:-11px -8px -11px 0;padding:0 8px;border:0;background:none;color:var(--accent);font-weight:700;pointer-events:auto}
 #toast button:focus-visible{outline-color:var(--accent)}
@@ -403,19 +424,21 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
 .na-box .ec{margin-top:24px}
 /* Con datos lentos el catálogo tarda: se dice qué pasa, después de un momento (si carga rápido no parpadea). */
 .na-carga{color:var(--c-muted);font-size:15px;animation:fade .3s ease-out .6s both}
-.how{display:grid;align-content:center;gap:16px;padding:22px 20px;border-radius:14px;background:var(--night) var(--grain);color:#ECE4D6}
+/* En una sola celda (celular) el botón ocupa el ancho y cabe a 360 px: antes se salía de la tarjeta. */
+.how{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:16px;padding:20px 12px;border-radius:14px;background:var(--night) var(--grain);color:#ECE4D6}
 .how h3{color:#fff;font:600 24px/1.1 var(--serif);letter-spacing:-.01em}
 .how ol{display:grid;gap:12px;margin:0;padding:0;list-style:none;counter-reset:paso}
-.how li{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:start;gap:10px;font-size:14px;line-height:1.4;counter-increment:paso}
-.how li::before{content:counter(paso);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font:700 14px/1 var(--font)}
-.how-btn{justify-self:start;border-color:var(--accent);background:var(--accent);color:var(--on-accent);font-weight:700}
+.how li{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:8px;font-size:14px;line-height:1.4;counter-increment:paso}
+.how li::before{content:counter(paso);display:grid;place-items:center;width:24px;height:24px;margin-top:-2px;border-radius:50%;background:var(--accent);color:var(--on-accent);font:700 13px/1 var(--font)}
+.how-btn{gap:6px;padding:0 8px;border-color:var(--accent);background:var(--accent);color:var(--on-accent);font-weight:700}
 .how-btn:hover{background:var(--accent);filter:brightness(1.07)}
 .how.wide{gap:22px;padding:32px 36px}
 .how.wide h3{font-size:36px}
+.how.wide .how-btn{justify-self:start;padding:0 16px}
 .how.wide li{font-size:15px}
-.how.wide li::before{width:38px;height:38px;font-size:16px}
+.how.wide li::before{width:38px;height:38px;margin-top:0;font-size:16px}
 .how.wide ol{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:22px}
-.how.wide li{grid-template-columns:minmax(0,1fr)}
+.how.wide li{grid-template-columns:minmax(0,1fr);gap:10px}
 .no-hits{display:grid;justify-items:center;gap:6px;padding:56px 24px;color:var(--c-muted);text-align:center}
 .no-hits b{color:var(--c-ink);font-size:17px}
 .proto-note{max-width:420px}
@@ -425,11 +448,14 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
 [hidden]{display:none!important}
 
 /* Hoja inferior */
-.sheet-bg{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(24,24,27,.5);animation:fade .25s ease-out}
-.sheet{position:relative;display:flex;flex-direction:column;width:100%;max-width:560px;max-height:92vh;border-radius:var(--r-xl) var(--r-xl) 0 0;background:#fff;box-shadow:var(--sh-3);animation:rise .32s var(--ease)}
-.sheet-scroll{overflow-y:auto;overscroll-behavior:contain}
+.sheet-bg{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(21,18,13,.55);animation:fade .25s ease-out}
+.sheet{position:relative;display:flex;flex-direction:column;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;border-radius:var(--r-xl) var(--r-xl) 0 0;background:#fff;box-shadow:var(--sh-3);animation:rise .32s var(--ease)}
+.sheet-scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--c-line) transparent}
 /* El fondo oscuro y el pie de la hoja no arrastran la página de atrás (iPhone ignora overflow:hidden a medias). */
 .sheet-bg{touch-action:none}
+/* Con una hoja abierta no hay barra de desplazamiento: su lugar queda reservado (hojas.component.ts) y lo oscuro llega hasta el borde. */
+body:has(.sheet-bg) .store,body:has(.sheet-bg) .top{padding-right:var(--barra,0px)}
+body:has(.sheet-bg) :is(.hero,.sellos,.band,.cat-hero,.foot){margin-right:calc(-1*var(--barra,0px));border-right:var(--barra,0px) solid transparent}
 .drawer .sheet-scroll{flex:1}
 .sheet .grab{position:absolute;top:8px;left:50%;z-index:2;width:40px;height:4px;border-radius:2px;background:var(--c-line);transform:translateX(-50%)}
 .sheet-close{position:absolute;top:14px;right:14px;z-index:3}
@@ -440,6 +466,26 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
 @keyframes rise{from{transform:translateY(100%)}}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.98)}}
 @keyframes slide{from{transform:translateX(100%)}}
+
+/* Tableta: tarjetas del tamaño de siempre y más por fila, en vez de dos fotos de 360 px. */
+@media(min-width:600px){
+  .hero-find{max-width:520px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+  .as-list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+  .prow .pc{width:220px}
+}
+/* Celular de lado: la barra de buscar no se queda pegada y las hojas usan el ancho, con el nombre y el precio a la vista. */
+@media(min-width:600px) and (max-width:959px) and (max-height:480px){
+  .cat-tools{position:static}
+  html:has(.cat-tools){scroll-padding-top:76px}
+  .sheet:has(.ps-ph){max-width:760px}
+  .sheet-scroll:has(.ps-ph){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+  .ps-ph{width:46vh;margin:20px 0 16px 20px}
+  .ps-body{padding:18px 60px 16px 18px}
+  .ps-foot{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .order-foot{grid-template-columns:minmax(180px,1fr) auto;align-items:center}
+  .ps-two:only-child{grid-column:1/-1}
+}
 
 @media(min-width:960px){
   html:has(.top){scroll-padding-top:84px}
@@ -474,9 +520,9 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   .sellos::before{content:"";position:absolute;top:26px;left:max(32px,calc((100% - 1240px)/2));right:max(32px,calc((100% - 1240px)/2));border-top:1px solid rgba(243,235,221,.14)}
   .sellos li{display:flex;align-items:center;gap:12px;padding-top:22px;white-space:nowrap} /* cada sello en una línea */
   .sellos svg{width:32px;height:32px;color:var(--accent);stroke-width:1.6}
-  .counter .wave{top:-38px;height:40px}
+  .counter .wave{z-index:1;top:-38px;height:40px} /* encima del fondo de los sellos, que la escondía */
   .circles{display:none}
-  .planes{padding:44px 32px 10px}
+  .planes{padding:44px 32px 54px}
   .side-note{position:absolute;z-index:2;top:26px;left:max(32px,calc((100vw - 1180px)/2 - 8px));display:block;max-width:5em;color:color-mix(in srgb,var(--accent) 62%,#3A2706);font:400 40px/1.05 var(--script);transform:rotate(-10deg)}
   .sec-title{font-size:48px}
   .sec-sub{font-size:18px}
@@ -504,7 +550,7 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   /* Dentro de la franja clara: un adorno que se monta en el bloque oscuro de arriba se ve pegado encima. */
   .deco-laurel{top:10px;left:max(-40px,calc((100vw - 1440px)/2 - 40px));width:150px;transform:rotate(-38deg)}
   .deco-perejil{top:4px;right:max(-26px,calc((100vw - 1440px)/2 - 26px));width:150px;transform:rotate(24deg)}
-  .deco-laurel-b{right:max(-34px,calc((100vw - 1440px)/2 - 34px));bottom:-60px;width:140px;transform:scaleX(-1) rotate(-30deg)}
+  .deco-laurel-b{right:max(-34px,calc((100vw - 1440px)/2 - 34px));bottom:-16px;width:140px;transform:scaleX(-1) rotate(-30deg)}
   /* Las tarjetas por encima de las hojas: en pantallas medianas la hoja asoma detrás en vez de tapar el título. */
   .plan-rail{position:relative;z-index:2}
   .prow .pc{width:clamp(208px,calc((100% - 72px)/5),250px)}
@@ -524,7 +570,7 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   .v-in h2.largo{font-size:clamp(36px,2.9vw,44px)}
   .v-sub{font-size:18px}
   .v-was{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:30px}
-  .v-wa{min-width:280px}
+  .v-wa{container-type:normal;min-width:280px}
   .v-info{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:46px}
   .v-item{padding:4px 28px;border-top:0;border-left:1px solid var(--c-line)}
   .v-item:first-child{border-left:0}
@@ -545,7 +591,7 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   .active-f{width:auto}
   .filters-btn{display:none}
   .view-tog{display:flex;overflow:hidden;border:1px solid var(--c-line);border-radius:12px;background:#fff}
-  .view-tog button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--c-muted)}
+  .view-tog button{display:grid;place-items:center;width:46px;padding:0;border:0;background:none;color:var(--c-muted)}
   .view-tog button[aria-pressed=true]{background:var(--brand);color:#fff}
   .cat-layout{display:grid;grid-template-columns:250px minmax(0,1fr);align-items:start;gap:30px}
   /* La columna se desplaza sola: con muchas categorías, el precio y la ayuda por WhatsApp no quedan fuera de la pantalla.
@@ -557,7 +603,7 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   .as-list{grid-template-columns:minmax(0,1fr)}
   .as-list .pc{flex-wrap:nowrap;align-items:center}
   .as-list .pc .ph{width:132px}
-  .as-list .heart{left:86px}
+  .as-list .heart{top:88px;left:88px}
   .as-list .buy{flex:0 0 210px;padding:12px 16px}
   .sheet .grab{display:none}
   .sheet-bg{align-items:center;padding:24px}
@@ -566,6 +612,7 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   .sheet.drawer{max-width:440px;max-height:none;height:100%;border-radius:0;animation:slide .32s var(--ease)}
   #toast{bottom:32px}
   body:has(.sheet-bg) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto} /* en el computador las hojas no llegan abajo */
+  body:has(.drawer) #toast{top:auto;right:456px;bottom:32px} /* Mi pedido ocupa la derecha: el aviso va en lo que queda libre */
 }
 @media(min-width:960px) and (max-width:1199px){
   .sellos{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:0}

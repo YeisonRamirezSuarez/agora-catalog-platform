@@ -12,6 +12,23 @@ export const plural = (n: number, palabra: string): string => `${n} ${palabra}${
 /** Para buscar sin tildes ni mayúsculas. */
 export const norm = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+const CONECTORES = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'con', 'para', 'y', 'en']);
+
+/**
+ * Lo que se escribe en un buscador, palabra por palabra: sin conectores («salsa de ajo») y sin el plural («chorizos»
+ * también encuentra «Chorizo»). Quedan al menos tres letras: «tres» no puede volverse «tr».
+ */
+export function palabras(busqueda: string): string[] {
+  const todas = norm(busqueda).split(/\s+/).filter(Boolean), utiles = todas.filter(w => !CONECTORES.has(w));
+  return (utiles.length ? utiles : todas).map(w => w.replace(/^(.{3,}?)(?:es|s)$/, '$1'));
+}
+
+/** El texto tiene todas las palabras, en cualquier orden. */
+export const contiene = (texto: string, buscadas: string[]): boolean => {
+  const t = norm(texto);
+  return buscadas.every(w => t.includes(w));
+};
+
 /** 573163218276 -> "+57 316 321 8276". */
 export const phone = (n: string): string => n.replace(/^(\d{2})(\d{3})(\d{3})(\d+)$/, '+$1 $2 $3 $4');
 
@@ -174,8 +191,8 @@ export const textoPrecio = (min: number, max: number): string =>
  * todas de la A a la Z, o las que coinciden con la búsqueda.
  */
 export function categoriasVisibles(cats: Categoria[], o: {q: string; todas: boolean; cuantas: number; elegidas: number[]}): Categoria[] {
-  const q = norm(o.q.trim()), az = (a: Categoria, b: Categoria) => a.nombre.localeCompare(b.nombre, 'es');
-  if (q) return cats.filter(c => norm(c.nombre).includes(q)).sort(az);
+  const q = palabras(o.q), az = (a: Categoria, b: Categoria) => a.nombre.localeCompare(b.nombre, 'es');
+  if (q.length) return cats.filter(c => contiene(c.nombre, q)).sort(az);
   if (o.todas) return [...cats].sort(az);
   return cats.filter((c, i) => i < o.cuantas || o.elegidas.includes(c.id));
 }

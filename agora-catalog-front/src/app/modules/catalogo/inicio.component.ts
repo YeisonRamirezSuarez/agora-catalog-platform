@@ -34,7 +34,7 @@ import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.componen
         <a class="hero-cta" [routerLink]="[store.base(), 'catalogo']">Explorar el catálogo<svg catIcono="arrow"></svg></a>
       }
       @if (n.portadaNota) {
-        <p class="hero-note" aria-hidden="true">@for (l of lineas(n.portadaNota); track $index) { @if (!$first) {<br>}{{ l }} }<span [innerHTML]="svg(flechaNota)"></span></p>
+        <p class="hero-note" aria-hidden="true">@for (l of lineas(n.portadaNota); track $index) { @if (!$first) {<br>}{{ l }} }<span [innerHTML]="flechaNota"></span></p>
       }
       <span [innerHTML]="sello()"></span>
     </section>
@@ -48,7 +48,7 @@ import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.componen
     }
 
     <div class="counter">
-      <span [innerHTML]="svg(ola)"></span>
+      <span [innerHTML]="ola"></span>
       <nav class="circles" aria-label="Categorías">
         @for (c of circulos(); track c.id) {
           <a class="circle" [routerLink]="[store.base(), 'catalogo']" [queryParams]="{cat: c.id}">
@@ -124,7 +124,7 @@ import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.componen
     @if (store.franja(); as f) {
       <section class="band" aria-labelledby="bd-h">
         @if (f.imagenUrl) { <img [srcset]="tamanos(f.imagenUrl)" sizes="100vw" [src]="version(f.imagenUrl, 1200)" alt="" loading="lazy"> }
-        <span [innerHTML]="svg(ola)"></span>
+        <span [innerHTML]="ola"></span>
         @if (f.nota) { <p class="band-tag" aria-hidden="true">@for (l of lineas(f.nota); track $index) { @if (!$first) {<br>}{{ l }} }</p> }
         <div class="band-in">
           <h2 id="bd-h">@for (l of lineas(f.titulo || f.categoria.nombre); track $index) { @if (!$first) {<br>}{{ l }} }</h2>
@@ -135,7 +135,7 @@ import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.componen
     }
 
     <section class="visit" id="contacto" aria-labelledby="vs-h" #contacto>
-      <span [innerHTML]="svg(ola)"></span>
+      <span [innerHTML]="ola"></span>
       <div class="v-in">
         @if (n.fachada) { <span [innerHTML]="fachada()"></span> }
         @if (n.visitaNota) { <p class="visit-note" aria-hidden="true">@for (l of lineas(n.visitaNota); track $index) { @if (!$first) {<br>}{{ l }} }</p> }
@@ -188,8 +188,9 @@ export class InicioComponent {
   readonly waHref = waHref;
   readonly msgGeneral = MSG_GENERAL;
   readonly iconoSello = ICONO_SELLO;
-  readonly ola = OLA;
-  readonly flechaNota = FLECHA_NOTA;
+  // Una sola vez: creado en la plantilla era un objeto nuevo en cada ciclo, y las olas se volvían a dibujar con cada scroll.
+  readonly ola = this.svg(OLA);
+  readonly flechaNota = this.svg(FLECHA_NOTA);
   private readonly fila = viewChild<ElementRef<HTMLElement>>('fila');
   private readonly contacto = viewChild<ElementRef<HTMLElement>>('contacto');
 
@@ -202,7 +203,7 @@ export class InicioComponent {
     });
   }
 
-  svg(html: string) {
+  private svg(html: string) {
     return this.sanitizer.bypassSecurityTrustHtml(html);
   }
 

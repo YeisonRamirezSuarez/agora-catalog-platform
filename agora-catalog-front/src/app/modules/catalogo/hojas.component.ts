@@ -1,4 +1,4 @@
-import {afterRenderEffect, Component, computed, effect, ElementRef, inject, linkedSignal, signal, viewChild} from '@angular/core';
+import {afterRenderEffect, Component, computed, effect, ElementRef, inject, linkedSignal, signal, untracked, viewChild} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
@@ -278,6 +278,8 @@ export class HojasComponent {
       const h = this.store.hoja();
       this.variante.set(0);
       if (h?.tipo === 'producto') this.store.registrar('PRODUCTO', h.id);
+      // «Agregaste…» tapaba los campos de Mi pedido, donde la línea ya se ve y se puede quitar. «Pedido vaciado» sigue.
+      if (h?.tipo === 'pedido' && untracked(this.store.unidades)) this.store.callar();
     });
     // «Atrás» (el gesto del celular o el botón del navegador) cierra la hoja sin mover la página: al abrirla se
     // agrega al historial una entrada con la misma URL, que cerrar() gasta y que los enlaces de la hoja reemplazan.
@@ -291,7 +293,10 @@ export class HojasComponent {
       const abierta = !!this.store.hoja(), btn = this.cerrarBtn()?.nativeElement;
       // html y body: en iPhone solo body no frena el gesto. No fijar la página con position:fixed: con cientos
       // de productos esa capa gigante agota la memoria de iOS y Chrome muestra «No se puede abrir esta página».
-      document.documentElement.style.overflow = document.body.style.overflow = abierta ? 'hidden' : '';
+      const raiz = document.documentElement;
+      // En computador se reserva el ancho de la barra de desplazamiento: sin ella, la página se corría al abrir y al cerrar.
+      if (abierta && !raiz.style.overflow) raiz.style.setProperty('--barra', `${innerWidth - raiz.clientWidth}px`);
+      raiz.style.overflow = document.body.style.overflow = abierta ? 'hidden' : '';
       if (abierta && btn && !btn.closest('.sheet')?.contains(document.activeElement)) {
         this.anterior ??= document.activeElement as HTMLElement | null;
         btn.focus();

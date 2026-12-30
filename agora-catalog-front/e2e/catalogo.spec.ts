@@ -151,6 +151,34 @@ test.describe('catálogo público', () => {
     await expect(page.getByRole('button', {name: 'Quitar filtros'})).toHaveCount(0);
   });
 
+  test('sin resultados: quitar los filtros conserva lo escrito, y la búsqueda se borra aparte', async ({page}) => {
+    await page.goto(`${CATALOGO}/catalogo?q=zzz&max=5000`);
+    await expect(page.getByText('No encontramos «zzz»')).toBeVisible();
+    await page.getByRole('button', {name: 'Quitar filtros'}).click();
+    await expect(page).toHaveURL(/\/catalogo\?q=zzz$/);
+    // Javier tiene dos números: primero se elige a cuál escribir.
+    await page.getByRole('button', {name: 'Preguntar por WhatsApp'}).click();
+    await expect(page.getByRole('dialog', {name: 'Elegir número de WhatsApp'}).getByRole('link').first()).toHaveAttribute('href', /zzz/);
+    await page.getByRole('button', {name: 'Cerrar'}).click();
+    await page.getByRole('button', {name: 'Borrar la búsqueda'}).click();
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await expect(page.getByRole('searchbox', {name: 'Buscar productos'})).toBeFocused();
+  });
+
+  test('«Pide en tres pasos» cabe en su celda y Mi pedido abre sin el aviso encima', async ({page}) => {
+    // Con un producto queda libre el resto de la fila: en el celular, una sola celda.
+    await conCatalogo(page, c => ({...c, productos: c.productos.filter(p => p.disponible && !p.presentaciones.length).slice(0, 1)}));
+    await page.goto(CATALOGO + '/catalogo');
+    const pasos = page.getByRole('complementary', {name: 'Cómo pedir'});
+    await expect(pasos).toBeVisible();
+    expect(await pasos.evaluate(e => e.scrollWidth - e.clientWidth), 'el contenido se sale de la tarjeta').toBeLessThanOrEqual(0);
+    await page.locator('.add').first().click();
+    await expect(page.locator('#toast')).toHaveClass(/show/);
+    await pasos.getByRole('button', {name: 'Ver mi pedido'}).click();
+    await expect(page.getByRole('dialog', {name: 'Mi pedido'})).toBeVisible();
+    await expect(page.locator('#toast')).not.toHaveClass(/show/);
+  });
+
   test('Mi pedido: sin dirección lo dice junto al campo, y un doble toque abre WhatsApp una sola vez', async ({page}) => {
     await conCatalogo(page, c => ({...c, negocio: {...c.negocio, domicilioActivo: true, domicilioMinimo: null}}));
     await page.goto(CATALOGO + '/catalogo');

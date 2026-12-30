@@ -25,6 +25,9 @@ base = base.replace('  --ease:cubic-bezier(.16,1,.3,1);\n}',
 PANEL_EN_CATALOGO = ('.hint', '.wa-list', '.m-pad')
 panel = [linea for linea in style.splitlines() if linea.startswith(PANEL_EN_CATALOGO)]
 css = base + CAT_CSS + '\n' + '\n'.join(panel) + '\n'
+# Piezas del panel y del prototipo que el catálogo del front no usa: no se exportan, para no pasar el límite de
+# 56 kB por componente de angular.json. Si el catálogo empieza a usar una, se saca de esta lista.
+SIN_USO = re.compile(r'\.(badge-deal|badge-out|btn-dark|btn-wa|cred-list|grow|lg|proto-note|sheet-info|sw-label|switch|wa-mini)(?![\w-])')
 
 
 def scope_selector(sel):
@@ -72,8 +75,9 @@ def scope(text):
         elif prelude.startswith('@'):
             out.append(f'{comments}{prelude}{{\n{scope(body)}}}\n')
         else:
-            sels = ','.join(scope_selector(s) for s in split_selectors(prelude))
-            out.append(f'{comments}{sels}{{{body.strip()}}}\n')
+            sels = ','.join(scope_selector(s) for s in split_selectors(prelude) if not SIN_USO.search(s))
+            if sels:
+                out.append(f'{comments}{sels}{{{body.strip()}}}\n')
         i = k
     return ''.join(out)
 
