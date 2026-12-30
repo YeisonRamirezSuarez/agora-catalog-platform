@@ -1,6 +1,6 @@
-import {expect, test} from '@playwright/test';
+import {expect, Locator, test} from '@playwright/test';
 
-import {CATALOGO, entrarAlPanel, FOTO, irEnElPanel, menuDelPanel, sinDesbordeHorizontal, sinWhatsapp} from './ayudas';
+import {CATALOGO, comoAppDeIphone, deslizar, entrarAlPanel, FOTO, irEnElPanel, menuDelPanel, sinDesbordeHorizontal, sinWhatsapp} from './ayudas';
 
 /** El panel del negocio con el administrador de prueba de la semilla. */
 test.describe('panel del negocio', () => {
@@ -14,6 +14,25 @@ test.describe('panel del negocio', () => {
     await expect(page.getByRole('heading', {name: /Tu catálogo en los últimos 30 días/})).toBeVisible();
     if (isMobile) await expect((await menuDelPanel(page)).getByRole('link')).toHaveCount(6);
     await sinDesbordeHorizontal(page);
+  });
+
+  test('app guardada en el iPhone: los botones de abajo dejan libre la raya de inicio y la página no rebota', async ({page, isMobile}) => {
+    test.skip(!isMobile, 'es del celular');
+    await comoAppDeIphone(page);
+    const libre = async (boton: Locator) => { const b = (await boton.boundingBox())!; return page.viewportSize()!.height - b.y - b.height; };
+    await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'none');
+    expect(await libre(page.getByRole('navigation', {name: 'Menú', exact: true}).getByRole('link').first()), 'menú de abajo').toBeGreaterThanOrEqual(34);
+    await menuDelPanel(page);
+    await expect.poll(() => libre(page.getByRole('button', {name: 'Cerrar'})), {message: 'hoja «Más»'}).toBeGreaterThanOrEqual(34);
+  });
+
+  test('con una ventana abierta, el dedo no mueve la página de atrás', async ({page, isMobile}) => {
+    test.skip(!isMobile, 'es del celular');
+    expect(await deslizar(page, 600, 400), 'sin ventana sí se mueve').toBeGreaterThan(0);
+    const antes = await page.evaluate(() => Math.round(scrollY));
+    await menuDelPanel(page);
+    expect(await deslizar(page, 300, 60), 'sobre el fondo').toBe(antes);
+    expect(await deslizar(page, 700, 460), 'sobre la hoja').toBe(antes);
   });
 
   test('franja: "Elegir foto" abre el selector, guarda y se ve en el inicio del catálogo', async ({page}) => {

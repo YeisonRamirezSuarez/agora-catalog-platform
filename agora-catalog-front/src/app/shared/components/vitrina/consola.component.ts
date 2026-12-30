@@ -15,7 +15,7 @@ import {ArcoComponent, OpcionArco} from './arco.component';
       <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/65 lg:hidden" (click)="$event.target === $event.currentTarget ? abierto.set(false) : null">
         <div class="w-full max-w-[460px]" role="dialog" aria-modal="true" aria-label="Elegir categoría">
           <app-arco [opciones]="opciones()" [elegida]="elegida()" (elegir)="elegir.emit($event)" (tocado)="abierto.set(false)" />
-          <div class="flex items-center justify-between gap-3 bg-ink px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3">
+          <div class="flex items-center justify-between gap-3 bg-ink px-4 pb-[calc(12px+var(--piso))] pt-3">
             <span class="text-sm text-night-muted">Gira o toca una categoría</span>
             <button type="button" class="btn btn-luz" (click)="abierto.set(false)">Ver productos</button>
           </div>

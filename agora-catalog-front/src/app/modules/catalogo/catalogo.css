@@ -429,7 +429,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .cat-root .price.big{margin-top:6px;font-size:26px}
 .cat-root .price.big s{font-size:16px}
 .cat-root .ps-desc{margin-top:6px;color:var(--c-ink-2);line-height:1.55}
-.cat-root .ps-foot{display:grid;gap:10px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line)}
+.cat-root .ps-foot{display:grid;gap:10px;padding:12px 20px calc(14px + var(--piso,0px));border-top:1px solid var(--c-line)}
 .cat-root .ps-buy{display:flex;gap:10px}
 .cat-root .qty.big{flex:0 0 132px;height:52px;border-radius:14px;font-size:17px}
 /* «Agregar · $total»: con un total muy largo parte en dos líneas en vez de salirse. */
@@ -448,7 +448,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .cat-root .menu{display:grid;padding:6px 20px 8px}
 /* «Cerrar» queda en la fila de la primera opción */
 .cat-root .menu a{display:block;padding:14px 0;border-bottom:1px solid var(--c-line);color:var(--c-ink);font:600 26px/1.1 var(--serif);text-decoration:none}
-.cat-root .menu-foot{display:grid;justify-items:start;gap:16px;padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
+.cat-root .menu-foot{display:grid;justify-items:start;gap:16px;padding:18px 20px calc(22px + var(--piso,0px))}
 .cat-root .menu-foot .ec{height:28px}
 .cat-root .order{padding:12px 20px 8px}
 /* Título, cuántos productos y «Vaciar» arriba, lejos de «Enviar»; a la derecha queda el botón de cerrar. */
@@ -467,7 +467,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .cat-root .o-empty{display:grid;justify-items:start;gap:12px;padding:16px 0 76px;color:var(--c-muted)}
 /* abajo, lugar para «Pedido vaciado · Deshacer» */
 .cat-root .o-empty .btn{color:var(--c-ink)}
-.cat-root .order-foot{display:grid;gap:10px;padding:14px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line);background:var(--paper)}
+.cat-root .order-foot{display:grid;gap:10px;padding:14px 20px calc(16px + var(--piso,0px));border-top:1px solid var(--c-line);background:var(--paper)}
 .cat-root .total{display:flex;align-items:baseline;justify-content:space-between;font-size:17px;font-weight:700}
 .cat-root .total b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
 .cat-root .order-foot .hint,.cat-root .o-aviso{text-wrap:pretty}
@@ -487,7 +487,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .cat-root .order-foot .btn-brand{min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
 /* El aviso sale abajo, con «Deshacer» cuando se puede; con una hoja abierta, encima de su pie (lo mide hojas.component.ts). */
 /* left:50% le dejaba al aviso solo media pantalla de ancho: el texto partía en cinco líneas. */
-.cat-root #toast{left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;width:fit-content;max-width:520px;margin:0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.14),var(--sh-2);transform:translateY(12px)}
+.cat-root #toast{left:16px;right:16px;bottom:calc(16px + var(--piso,0px));display:flex;align-items:center;gap:14px;width:fit-content;max-width:520px;margin:0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.14),var(--sh-2);transform:translateY(12px)}
 /* el filo claro lo separa del encabezado y del pie, también oscuros */
 .cat-root #toast.show{transform:none}
 .cat-root #toast button{flex:none;min-height:44px;margin:-11px -8px -11px 0;padding:0 8px;border:0;background:none;color:var(--accent);font-weight:700;pointer-events:auto}
@@ -533,7 +533,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .cat-root .sheet .grab{position:absolute;top:8px;left:50%;z-index:2;width:40px;height:4px;border-radius:2px;background:var(--c-line);transform:translateX(-50%)}
 .cat-root .sheet-close{position:absolute;top:14px;right:14px;z-index:3}
 .cat-root .sheet-ph{aspect-ratio:1;border-radius:var(--r-xl) var(--r-xl) 0 0}
-.cat-root .sheet-cta{padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.cat-root .sheet-cta{padding:12px 20px calc(16px + var(--piso,0px));border-top:1px solid var(--line)}
 .cat-root .sheet-cta .btn{width:100%;min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
 @keyframes fade{from{opacity:0}}
 @keyframes rise{from{transform:translateY(100%)}}

@@ -347,7 +347,7 @@ const PRODUCTOS_POR_PAGINA_ESCRITORIO = 100;
 
       <!-- Cargar productos: recorrer el catálogo por categorías o buscar, y armar la lista. -->
       @if (cargaAbierta()) {
-        <div class="salon fixed inset-0 z-50 overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-label="Agregar productos">
+        <div class="salon fixed inset-0 z-50 overflow-y-auto overscroll-none" role="dialog" aria-modal="true" aria-label="Agregar productos">
           @if (escritorio()) {
             <div class="puesto entera">
               <aside class="mando" aria-label="Lo que vas a subir">

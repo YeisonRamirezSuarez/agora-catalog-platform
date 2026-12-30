@@ -34,6 +34,10 @@ Alias de importación: `@app/*` → `src/app/*`, `@env/*` → `src/environments/
   nunca la original sola. Los tamaños están también en el back (`StorageService` y `PaginaPublicaService`): se cambian en
   los dos lados a la vez.
 - Toda foto que sube el dueño pasa primero por `prepararFoto(archivo, lado)`: la achica en el navegador.
+- Lo que va pegado al borde de abajo en celular (barras, hojas, avisos) suma `var(--piso)` (`styles.scss`): la franja de
+  la raya de inicio del iPhone con la app guardada en la pantalla de inicio. Nunca `env(safe-area-inset-bottom)` directo:
+  sin `viewport-fit=cover` vale 0.
+- Toda ventana lleva `aria-modal="true"`: además de anunciarla, esa marca impide que el dedo mueva la página de atrás.
 - **Sin `styles: [...]` en línea en los componentes**: en Windows dejan colgado el proceso de esbuild y
   `ng build` termina el bundle pero nunca sale. Para `:host{display:contents}` usar
   `host: {style: 'display:contents'}`; para estilos de verdad, `styleUrl` a un archivo.

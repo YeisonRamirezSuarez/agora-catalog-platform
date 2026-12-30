@@ -354,7 +354,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .price.big{margin-top:6px;font-size:26px}
 .price.big s{font-size:16px}
 .ps-desc{margin-top:6px;color:var(--c-ink-2);line-height:1.55}
-.ps-foot{display:grid;gap:10px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line)}
+.ps-foot{display:grid;gap:10px;padding:12px 20px calc(14px + var(--piso,0px));border-top:1px solid var(--c-line)}
 .ps-buy{display:flex;gap:10px}
 .qty.big{flex:0 0 132px;height:52px;border-radius:14px;font-size:17px}
 /* «Agregar · $total»: con un total muy largo parte en dos líneas en vez de salirse. */
@@ -371,7 +371,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .sheet-info h2{font:700 26px/1.1 var(--serif)}
 .menu{display:grid;padding:6px 20px 8px} /* «Cerrar» queda en la fila de la primera opción */
 .menu a{display:block;padding:14px 0;border-bottom:1px solid var(--c-line);color:var(--c-ink);font:600 26px/1.1 var(--serif);text-decoration:none}
-.menu-foot{display:grid;justify-items:start;gap:16px;padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
+.menu-foot{display:grid;justify-items:start;gap:16px;padding:18px 20px calc(22px + var(--piso,0px))}
 .menu-foot .ec{height:28px}
 .order{padding:12px 20px 8px}
 /* Título, cuántos productos y «Vaciar» arriba, lejos de «Enviar»; a la derecha queda el botón de cerrar. */
@@ -389,7 +389,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .qty.sm{flex:none;width:112px;height:38px}
 .o-empty{display:grid;justify-items:start;gap:12px;padding:16px 0 76px;color:var(--c-muted)} /* abajo, lugar para «Pedido vaciado · Deshacer» */
 .o-empty .btn{color:var(--c-ink)}
-.order-foot{display:grid;gap:10px;padding:14px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line);background:var(--paper)}
+.order-foot{display:grid;gap:10px;padding:14px 20px calc(16px + var(--piso,0px));border-top:1px solid var(--c-line);background:var(--paper)}
 .total{display:flex;align-items:baseline;justify-content:space-between;font-size:17px;font-weight:700}
 .total b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
 .order-foot .hint,.o-aviso{text-wrap:pretty}
@@ -409,7 +409,7 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .order-foot .btn-brand{min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
 /* El aviso sale abajo, con «Deshacer» cuando se puede; con una hoja abierta, encima de su pie (lo mide hojas.component.ts). */
 /* left:50% le dejaba al aviso solo media pantalla de ancho: el texto partía en cinco líneas. */
-#toast{left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;width:fit-content;max-width:520px;margin:0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.14),var(--sh-2);transform:translateY(12px)} /* el filo claro lo separa del encabezado y del pie, también oscuros */
+#toast{left:16px;right:16px;bottom:calc(16px + var(--piso,0px));display:flex;align-items:center;gap:14px;width:fit-content;max-width:520px;margin:0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.14),var(--sh-2);transform:translateY(12px)} /* el filo claro lo separa del encabezado y del pie, también oscuros */
 #toast.show{transform:none}
 #toast button{flex:none;min-height:44px;margin:-11px -8px -11px 0;padding:0 8px;border:0;background:none;color:var(--accent);font-weight:700;pointer-events:auto}
 #toast button:focus-visible{outline-color:var(--accent)}
@@ -460,7 +460,7 @@ body:has(.sheet-bg) :is(.hero,.sellos,.band,.cat-hero,.foot){margin-right:calc(-
 .sheet .grab{position:absolute;top:8px;left:50%;z-index:2;width:40px;height:4px;border-radius:2px;background:var(--c-line);transform:translateX(-50%)}
 .sheet-close{position:absolute;top:14px;right:14px;z-index:3}
 .sheet-ph{aspect-ratio:1;border-radius:var(--r-xl) var(--r-xl) 0 0}
-.sheet-cta{padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet-cta{padding:12px 20px calc(16px + var(--piso,0px));border-top:1px solid var(--line)}
 .sheet-cta .btn{width:100%;min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
 @keyframes fade{from{opacity:0}}
 @keyframes rise{from{transform:translateY(100%)}}

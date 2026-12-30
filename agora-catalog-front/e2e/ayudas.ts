@@ -44,3 +44,26 @@ export async function menuDelPanel(page: Page): Promise<Locator> {
   await mas.click();
   return page.getByRole('navigation', {name: 'Menú completo'});
 }
+
+/** La app guardada en la pantalla de inicio de un iPhone: Chrome no cumple esas condiciones de CSS, así que se dan por cumplidas. */
+export async function comoAppDeIphone(page: Page): Promise<void> {
+  await page.route('**/*.css', async r => {
+    const res = await r.fetch();
+    const css = (await res.text()).replace(/\(-webkit-touch-callout:\s*none\)/g, '(display:block)').replace(/\(display-mode:\s*standalone\)/g, '(min-width:0)');
+    await r.fulfill({response: res, body: css});
+  });
+  await page.reload();
+}
+
+/** Desliza un dedo de `desde` a `hasta` (px desde arriba) y devuelve cuánto quedó desplazada la página. */
+export async function deslizar(page: Page, desde: number, hasta: number): Promise<number> {
+  const cdp = await page.context().newCDPSession(page), x = page.viewportSize()!.width / 2;
+  await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y: desde}]});
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: desde + (hasta - desde) * i / 10}]});
+    await page.waitForTimeout(15);
+  }
+  await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+  await page.waitForTimeout(400);
+  return page.evaluate(() => Math.round(scrollY));
+}

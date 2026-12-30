@@ -185,7 +185,7 @@ interface Credenciales extends AdminCreado {
 
       @if (adminDe(); as d) {
         <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-start sm:p-4 sm:pt-[8vh]" (click)="$event.target === $event.currentTarget ? cerrarAdministrador() : null">
-          <section class="card grid max-h-[92dvh] w-full max-w-lg gap-5 overflow-y-auto rounded-b-none p-5 sm:rounded-b-2xl sm:p-6"
+          <section class="card grid max-h-[92dvh] w-full max-w-lg gap-5 overflow-y-auto rounded-b-none p-5 pb-[calc(20px+var(--piso))] sm:rounded-b-2xl sm:p-6"
                    role="dialog" aria-modal="true" aria-labelledby="d-admin">
             <div>
               <p class="text-sm text-muted">{{ d.empresa.nombre }}</p>
@@ -289,7 +289,7 @@ interface Credenciales extends AdminCreado {
 
       @if (modulosDe(); as e) {
         <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-start sm:p-4 sm:pt-[8vh]" (click)="$event.target === $event.currentTarget ? modulosDe.set(null) : null">
-          <section class="card grid max-h-[92dvh] w-full max-w-lg gap-4 overflow-y-auto rounded-b-none p-5 sm:rounded-b-2xl sm:p-6"
+          <section class="card grid max-h-[92dvh] w-full max-w-lg gap-4 overflow-y-auto rounded-b-none p-5 pb-[calc(20px+var(--piso))] sm:rounded-b-2xl sm:p-6"
                    role="dialog" aria-modal="true" [attr.aria-label]="'Módulos de ' + e.nombre">
             <div>
               <h2 class="text-xl font-semibold">Módulos de {{ e.nombre }}</h2>

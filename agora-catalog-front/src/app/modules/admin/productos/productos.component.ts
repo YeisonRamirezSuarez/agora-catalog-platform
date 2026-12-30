@@ -130,7 +130,7 @@ const POR_PAGINA_ESCRITORIO = 60;
           }
 
           @if (cambios().size) {
-            <div class="papel sticky bottom-28 z-30 mt-6 flex flex-wrap items-center justify-between gap-3 !py-3" role="region" aria-label="Precios sin guardar">
+            <div class="papel sticky bottom-[calc(7rem+var(--piso))] z-30 mt-6 flex flex-wrap items-center justify-between gap-3 !py-3" role="region" aria-label="Precios sin guardar">
               <span class="font-semibold">{{ cambios().size === 1 ? '1 precio sin guardar' : cambios().size + ' precios sin guardar' }}</span>
               <div class="flex gap-2">
                 <button type="button" class="btn" (click)="descartar()">Descartar</button>

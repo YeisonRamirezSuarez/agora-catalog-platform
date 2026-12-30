@@ -11,8 +11,23 @@
 }
 
 body {
-  @apply bg-cream font-sans text-cream-ink antialiased;
+  @apply bg-ink font-sans text-cream-ink antialiased;
 }
+
+/*
+ * Celular. Lo que va pegado al borde de abajo suma --piso, la franja de la raya de inicio del iPhone. En la app guardada
+ * en la pantalla de inicio, sin viewport-fit=cover, iOS dibuja debajo de esa raya e informa la franja en 0: 28 px y los 6
+ * del menú son los 34 que hay que dejar libres.
+ */
+:root { --piso: env(safe-area-inset-bottom, 0px); }
+html { touch-action: manipulation; }
+/* Solo iOS: sin el rebote de arriba y abajo. En Android ese gesto recarga la página y no se toca. */
+@supports (-webkit-touch-callout: none) {
+  html { overscroll-behavior-y: none; }
+  @media (display-mode: standalone) { :root { --piso: 28px; } }
+}
+/* Con una ventana abierta, el dedo no mueve la página de atrás. */
+@media (pointer: coarse) { html:has([aria-modal=true]) { overflow: hidden; } }
 
 /* Piezas del panel (login, super admin, admin), tomadas del prototipo. */
 @layer components {
@@ -68,4 +83,5 @@ body {
   @page {
     margin: 0;
   }
+  body { background: #fff; }
 }
