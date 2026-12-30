@@ -12,7 +12,8 @@ test.describe('panel del negocio', () => {
   test('inicio: contadores, QR y estadísticas; menú usable', async ({page, isMobile}) => {
     await expect(page.getByRole('img', {name: 'Código QR del catálogo'})).toBeVisible();
     await expect(page.getByRole('heading', {name: /Tu catálogo en los últimos 30 días/})).toBeVisible();
-    if (isMobile) await expect((await menuDelPanel(page)).getByRole('link')).toHaveCount(6);
+    if (isMobile) await expect((await menuDelPanel(page)).getByRole('link'))
+      .toHaveText(['Inicio', 'Nuevo pedido', 'Carros', 'Rutas', 'Productos', 'Categorías', 'Colecciones', 'Importar', 'Configuración']);
     await sinDesbordeHorizontal(page);
   });
 
@@ -133,6 +134,7 @@ test.describe('panel del negocio', () => {
     await page.getByRole('button', {name: '+ Agregar presentación'}).click();
     await page.locator('#v-nom-0').fill('Media libra');
     await page.locator('#v-pre-0').fill('9500');
+    await page.locator('input[type=file]').setInputFiles(FOTO); // sin foto queda agotado y no se puede pedir
     await page.locator('form button.btn-dark').click();
     await expect(page).toHaveURL(/\/admin\/productos\/\d+$/);
 
