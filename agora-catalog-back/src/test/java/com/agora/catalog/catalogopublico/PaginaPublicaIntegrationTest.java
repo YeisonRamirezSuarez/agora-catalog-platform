@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -56,11 +57,11 @@ class PaginaPublicaIntegrationTest {
 
     @Test
     void escribeLasEtiquetasEscapadasYUsaUnaPortadaLiviana() throws Exception {
-        Path portada = CARPETA.resolve(empresaId + "/portada/" + hash + ".jpg");
+        String foto = "/uploads/" + empresaId + "/portada/" + UUID.randomUUID();
+        Path portada = CARPETA.resolve(foto.substring("/uploads/".length()) + ".jpg");
         Files.createDirectories(portada.getParent());
         ImageIO.write(new BufferedImage(3200, 1508, BufferedImage.TYPE_INT_RGB), "jpg", portada.toFile());
-        jdbc.update("UPDATE main.empresa SET portada_url = ? WHERE id = ?",
-                "/api/uploads/" + empresaId + "/portada/" + hash + ".jpg", empresaId);
+        jdbc.update("UPDATE main.empresa SET portada_url = ? WHERE id = ?", "/api" + foto + ".jpg", empresaId);
 
         mvc.perform(get("/public/paginas/" + link))
                 .andExpect(status().isOk())
@@ -69,11 +70,24 @@ class PaginaPublicaIntegrationTest {
                         "<meta property=\"og:description\" content=\"Quesos &quot;frescos&quot; &amp; &lt;b&gt;más&lt;/b&gt;\">")))
                 .andExpect(content().string(containsString(
                         "<meta property=\"og:url\" content=\"https://catalogo.test/c/" + link + "\">")))
-                .andExpect(content().string(containsString("https://catalogo.test/api/uploads/" + empresaId + "/portada/" + hash + "-og.jpg")))
-                .andExpect(content().string(not(containsString("<!--og-->"))));
+                .andExpect(content().string(containsString("content=\"https://catalogo.test/api" + foto + "-1200.jpg\"")))
+                .andExpect(content().string(not(containsString("<!--og-->"))))
+                // Lo que se adelanta es lo mismo que pide el front (tamanos() en catalogo.util.spec.ts).
+                .andExpect(content().string(containsString("as=\"fetch\" crossorigin href=\"/api/public/catalogos/" + hash + "\"")))
+                .andExpect(content().string(containsString("imagesrcset=\"/api" + foto + "-1200.jpg 1200w, /api" + foto
+                        + "-2000.jpg 2000w, /api" + foto + ".jpg 3200w\"")))
+                // Mientras baja la aplicación se ve el nombre del negocio.
+                .andExpect(content().string(containsString("</app-root>")))
+                .andExpect(content().string(containsString("<div id=\"carga\" role=\"status\"><b>Quesera &lt;script&gt;</b>")));
 
-        BufferedImage og = ImageIO.read(CARPETA.resolve(empresaId + "/portada/" + hash + "-og.jpg").toFile());
-        assertThat(og.getWidth()).isEqualTo(1200);
+        byte[] jpg = mvc.perform(get(foto + "-2000.jpg"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Cache-Control", containsString("immutable")))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(ImageIO.read(new ByteArrayInputStream(jpg)).getWidth()).isEqualTo(2000);
+        mvc.perform(get(foto + "-999.jpg")).andExpect(status().isNotFound());
+        mvc.perform(get(foto + "-1200-400.jpg")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -104,6 +118,7 @@ class PaginaPublicaIntegrationTest {
                 .andExpect(content().string(containsString("<title>Queso campesino · Quesera &lt;script&gt;</title>")))
                 .andExpect(content().string(containsString("content=\"$14.900 (antes $16.800) · Bloque x 500 g\"")))
                 .andExpect(content().string(containsString("content=\"https://catalogo.test/api/uploads/x/q.jpg\"")))
+                .andExpect(content().string(containsString("<link rel=\"preload\" as=\"image\" href=\"/api/uploads/x/q.jpg\">")))
                 .andExpect(content().string(containsString("content=\"https://catalogo.test/c/" + link + "/catalogo?p=" + id + "\"")));
 
         // Con los precios ocultos, la vista previa tampoco los muestra.

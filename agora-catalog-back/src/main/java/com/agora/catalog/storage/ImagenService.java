@@ -112,13 +112,10 @@ public class ImagenService {
         return jpg(salida);
     }
 
-    /**
-     * Versión liviana de una foto ya guardada (la portada de 3200 px) para la vista previa de
-     * WhatsApp, que no muestra imágenes pesadas. Es un archivo nuestro: no pasa por {@link #leer}.
-     */
-    public byte[] vistaPrevia(byte[] jpgGuardado) {
+    /** Una foto ya guardada, con el lado mayor en {@code lado}. Es un archivo nuestro: no pasa por {@link #leer}. */
+    public byte[] version(byte[] jpgGuardado, int lado) {
         try {
-            return ajustar(ImageIO.read(new ByteArrayInputStream(jpgGuardado)), 1200);
+            return ajustar(ImageIO.read(new ByteArrayInputStream(jpgGuardado)), lado);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

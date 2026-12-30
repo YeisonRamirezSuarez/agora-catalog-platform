@@ -2,7 +2,7 @@ import {afterNextRender, afterRenderEffect, Component, computed, DestroyRef, Ele
 import {ActivatedRoute, RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
-import {categoriasVisibles, leerFiltros, lineas, ORDENES, plural, textoPrecio} from './catalogo.util';
+import {categoriasVisibles, leerFiltros, lineas, ORDENES, plural, tamanos, textoPrecio, version} from './catalogo.util';
 import {IconoComponent} from './icono.component';
 import {TarjetaComponent, VacioComponent} from './piezas.component';
 
@@ -95,7 +95,7 @@ export class FiltrosComponent {
     @let n = store.negocio();
     @let f = store.filtros();
     <section class="cat-hero">
-      @if (n.portadaUrl) { <img [src]="n.portadaUrl" alt=""> }
+      @if (n.portadaUrl) { <img [srcset]="tamanos(n.portadaUrl)" sizes="100vw" [src]="version(n.portadaUrl, 1200)" alt=""> }
       <div class="cat-hero-in">
         <h1>
           @if (n.catalogoTitulo) {
@@ -202,6 +202,8 @@ export class CatalogoPageComponent {
   /** El botón de buscar del encabezado pide enfocar el buscador. */
   readonly enfocar = input(0);
   readonly lineas = lineas;
+  readonly tamanos = tamanos;
+  readonly version = version;
   readonly plural = plural;
   readonly ordenes = ORDENES;
   private readonly injector = inject(Injector);

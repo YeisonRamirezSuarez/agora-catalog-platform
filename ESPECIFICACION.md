@@ -153,6 +153,7 @@ Reglas:
 - **La ruta `/c/...` la atiende el backend** (Caddy la reenvía a `GET /api/public/paginas/{slugHash}`):
   - Si el slug del link no es el actual, responde 301 a la URL correcta.
   - Si no, devuelve el `index.html` del front con las etiquetas Open Graph (`og:title`, `og:description`, `og:image` = portada, o el logo si no hay portada, `og:url`) ya escritas. El `index.html` lleva un marcador `<!--og-->` en el `<head>`; el backend lo lee de `FRONT_INDEX_PATH` y reemplaza el marcador con los valores **escapados para HTML**.
+  - En ese mismo HTML van el nombre del negocio como pantalla de carga («Cargando el catálogo…») y el pedido adelantado de los datos y de la foto que se ve primero (la portada, o el producto si el link es de un producto): así no esperan a que arranque Angular. Por lo mismo, `npm run build` anota en `index.html` los archivos del catálogo (`scripts/adelantar-catalogo.mjs`), que solo se adelantan en `/c/...`.
   - Angular arranca en el navegador (CSR) y pide los datos a la API. El crawler de WhatsApp no ejecuta JavaScript: solo necesita esas etiquetas.
 - Nunca expira. Empresa inactiva o inexistente → página "Catálogo no disponible" (y 404 en la API).
 - Nadie puede adivinar catálogos de otras empresas (por eso el hash).
@@ -268,7 +269,7 @@ Diseño pedido por el cliente: portada fotográfica oscura con titular serif gra
 
 **General**
 - Tipografías: Playfair Display (titulares, con cursiva), Ms Madi (notas manuscritas), Onest (todo lo funcional). Elegidas comparándolas con el boceto del cliente.
-- Imágenes lazy, miniaturas en listados.
+- Imágenes lazy, miniaturas en listados. La portada, la franja, los planes y el logo se piden en el tamaño que se ve: `<foto>-200.jpg`, `-400`, `-1200` o `-2000`, versiones livianas que el backend crea la primera vez que alguien las pide y borra junto con la foto.
 - **Vista previa al compartir**: la resuelve el backend (§5). Toda la app es CSR.
 - `color_primario` / `color_secundario` aplicados como CSS variables (`--brand`, `--accent`).
 

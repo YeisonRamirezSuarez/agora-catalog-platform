@@ -113,6 +113,10 @@ export class CatalogoShellComponent {
       }
     });
     effect(() => {
+      // El nombre del negocio que el backend deja en pantalla mientras baja todo esto (PaginaPublicaService).
+      if (this.store.estado() !== 'cargando') document.getElementById('carga')?.remove();
+    });
+    effect(() => {
       if (this.store.estado() !== 'listo') return;
       const n = this.store.negocio();
       document.title = this.pagina() === 'catalogo' ? `Catálogo de ${n.nombre}` : `${n.nombre}: catálogo`;

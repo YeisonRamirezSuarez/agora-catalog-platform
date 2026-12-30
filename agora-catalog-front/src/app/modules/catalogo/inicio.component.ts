@@ -3,7 +3,7 @@ import {DomSanitizer} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
-import {lineas, MSG_GENERAL, phone, porRelevancia, resumenDomicilio, resumenHorario, waHref} from './catalogo.util';
+import {lineas, MSG_GENERAL, phone, porRelevancia, resumenDomicilio, resumenHorario, tamanos, version, waHref} from './catalogo.util';
 import {fachadaSvg, FLECHA_NOTA, OLA, selloSvg} from './fachadas';
 import {ICONO_SELLO, IconoComponent} from './icono.component';
 import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.component';
@@ -16,7 +16,7 @@ import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.componen
   template: `
     @let n = store.negocio();
     <section class="hero" aria-labelledby="hero-h">
-      @if (n.portadaUrl) { <img [src]="n.portadaUrl" alt="" fetchpriority="high"> }
+      @if (n.portadaUrl) { <img [srcset]="tamanos(n.portadaUrl)" sizes="100vw" [src]="version(n.portadaUrl, 1200)" alt="" fetchpriority="high"> }
       @if (n.portadaAntetitulo) { <p class="eyebrow">{{ n.portadaAntetitulo }}</p> }
       <h1 id="hero-h" [class.largo]="!n.portadaTitulo && n.nombre.length > 40">
         @for (l of lineas(n.portadaTitulo || n.nombre); track $index) { @if (!$first) {<br>}{{ l }} }
@@ -105,7 +105,7 @@ import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.componen
           <div class="plan-rail">
             @for (c of planes(); track c.id) {
               <a class="plan" [routerLink]="[store.base(), 'catalogo']" [queryParams]="{col: c.id}">
-                @if (c.imagenUrl) { <img [src]="c.imagenUrl" alt="" loading="lazy"> } @else { <span class="ph-none"><svg catIcono="photo"></svg></span> }
+                @if (c.imagenUrl) { <img [src]="version(c.imagenUrl, 400)" alt="" loading="lazy"> } @else { <span class="ph-none"><svg catIcono="photo"></svg></span> }
                 <span class="plan-txt">
                   <b>{{ c.nombre }}</b>
                   @if (c.descripcion) { <span class="plan-desc">{{ c.descripcion }}</span> }
@@ -123,7 +123,7 @@ import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.componen
 
     @if (store.franja(); as f) {
       <section class="band" aria-labelledby="bd-h">
-        @if (f.imagenUrl) { <img [src]="f.imagenUrl" alt="" loading="lazy"> }
+        @if (f.imagenUrl) { <img [srcset]="tamanos(f.imagenUrl)" sizes="100vw" [src]="version(f.imagenUrl, 1200)" alt="" loading="lazy"> }
         <span [innerHTML]="svg(ola)"></span>
         @if (f.nota) { <p class="band-tag" aria-hidden="true">@for (l of lineas(f.nota); track $index) { @if (!$first) {<br>}{{ l }} }</p> }
         <div class="band-in">
@@ -182,6 +182,8 @@ export class InicioComponent {
   readonly irAContacto = input(false);
 
   readonly lineas = lineas;
+  readonly tamanos = tamanos;
+  readonly version = version;
   readonly phone = phone;
   readonly waHref = waHref;
   readonly msgGeneral = MSG_GENERAL;

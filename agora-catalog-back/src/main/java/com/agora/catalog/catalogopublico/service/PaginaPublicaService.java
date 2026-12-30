@@ -5,7 +5,6 @@ import com.agora.catalog.catalogopublico.repository.CatalogoPublicoRepository;
 import com.agora.catalog.catalogopublico.repository.CatalogoPublicoRepository.EmpresaPublica;
 import com.agora.catalog.catalogopublico.repository.CatalogoPublicoRepository.ProductoFila;
 import com.agora.catalog.producto.service.ReglasProducto;
-import com.agora.catalog.storage.ImagenService;
 import com.agora.catalog.storage.StorageService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +18,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -46,20 +44,35 @@ public class PaginaPublicaService {
     private static final String DESCRIPCION = "Mira el catálogo y haz tu pedido por WhatsApp.";
     /** Imagen de Agorá Catalog (public/ del front) para el negocio sin portada ni logo. */
     private static final String IMAGEN_POR_DEFECTO = "/og-default.jpg";
+    private static final String APP = "<app-root></app-root>";
+    /**
+     * Mientras baja la aplicación se ve el nombre del negocio y no una página en blanco. El catálogo la quita cuando se
+     * dibuja (catalogo-shell.component.ts); si pasan 15 segundos, dice qué hacer. Colores y letra de catalogo.css. Los
+     * textos esperan con visibility y no solo con opacity: así un lector de pantalla tampoco los lee antes de tiempo.
+     */
+    private static final String CARGA = """
+
+            <style>
+              #carga{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;background:#F7F1E6;color:#6F655A;font:15px/1.45 Onest,system-ui,sans-serif;text-align:center}
+              #carga b{max-width:16em;color:#211C16;font:600 30px/1.15 'Playfair Display',Georgia,serif;overflow-wrap:anywhere}
+              #carga span{animation:carga .3s .6s both}
+              #carga span + span{max-width:24em;animation-delay:15s}
+              @keyframes carga{from{opacity:0;visibility:hidden}}
+            </style>
+            <div id="carga" role="status"><b>%s</b><span>Cargando el catálogo…</span><span>Está tardando más de lo normal. Revisa tu conexión y recarga la página.</span></div>
+            """;
 
     private final CatalogoPublicoRepository repository;
     private final StorageService storage;
-    private final ImagenService imagenes;
     private final Clock clock;
     private final String baseUrl;
     private final String indexPath;
 
-    public PaginaPublicaService(CatalogoPublicoRepository repository, StorageService storage, ImagenService imagenes,
-                                Clock clock, @Value("${settings.frontend-url}") String baseUrl,
+    public PaginaPublicaService(CatalogoPublicoRepository repository, StorageService storage, Clock clock,
+                                @Value("${settings.frontend-url}") String baseUrl,
                                 @Value("${settings.front-index-path:}") String indexPath) {
         this.repository = repository;
         this.storage = storage;
-        this.imagenes = imagenes;
         this.clock = clock;
         this.baseUrl = baseUrl.replaceAll("/+$", "");
         this.indexPath = indexPath;
@@ -90,10 +103,11 @@ public class PaginaPublicaService {
         if (producto.isPresent()) {
             ProductoFila p = producto.get();
             return new Pagina(200, null, conEtiquetas(index.get(), n, p.nombre() + " · " + n.nombre(), descripcion(n, p),
-                    p.imagenUrl() != null ? p.imagenUrl() : imagen(n), baseUrl + "/c/" + actual + "/catalogo?p=" + p.id()));
+                    p.imagenUrl() != null ? p.imagenUrl() : imagen(n), baseUrl + "/c/" + actual + "/catalogo?p=" + p.id(),
+                    p.imagenUrl()));
         }
         return new Pagina(200, null, conEtiquetas(index.get(), n, n.nombre(), primero(n.portadaSubtitulo(), n.lema(), DESCRIPCION),
-                imagen(n), baseUrl + "/c/" + actual));
+                imagen(n), baseUrl + "/c/" + actual, null));
     }
 
     /** "$14.900 (antes $16.800) · Paquete x 5 · Receta tradicional": el precio solo si el negocio los muestra. */
@@ -112,7 +126,8 @@ public class PaginaPublicaService {
         return "$" + NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-CO")).format(valor);
     }
 
-    private String conEtiquetas(String index, Negocio n, String titulo, String descripcion, String imagen, String url) {
+    private String conEtiquetas(String index, Negocio n, String titulo, String descripcion, String imagen, String url,
+                                String fotoProducto) {
         StringBuilder og = new StringBuilder()
                 .append(meta("og:type", "website"))
                 .append(meta("og:site_name", "Agorá Catalog"))
@@ -124,34 +139,31 @@ public class PaginaPublicaService {
         if (imagen.equals(IMAGEN_POR_DEFECTO)) {
             og.append(meta("og:image:width", "1200")).append(meta("og:image:height", "630"));
         }
+        // Los datos y la foto que se ve primero (el producto compartido o la portada) se piden junto con el JavaScript, no
+        // después de que arranque Angular. Van con la misma URL y los mismos tamaños que pide el front (tamanos() en
+        // catalogo.util.ts); si no, se bajarían dos veces.
+        og.append("<link rel=\"preload\" as=\"fetch\" crossorigin href=\"/api/public/catalogos/").append(n.publicHash()).append("\">\n");
+        if (fotoProducto != null) {
+            og.append("<link rel=\"preload\" as=\"image\" href=\"").append(esc(fotoProducto)).append("\">\n");
+        } else if (n.portadaUrl() != null) {
+            String portada = esc(n.portadaUrl()), base = portada.replaceFirst("\\.jpg$", "");
+            og.append("<link rel=\"preload\" as=\"image\" imagesizes=\"100vw\" imagesrcset=\"%s-1200.jpg 1200w, %s-2000.jpg 2000w, %s 3200w\">\n"
+                    .formatted(base, base, portada));
+        }
         og.append("<meta name=\"twitter:card\" content=\"summary_large_image\">\n");
         og.append("<meta name=\"description\" content=\"").append(esc(descripcion)).append("\">\n");
         return index.replace(TITULO, "<title>" + esc(titulo) + "</title>")
-                .replace(MARCADOR, og.toString());
+                .replace(MARCADOR, og.toString())
+                .replace(APP, APP + CARGA.formatted(esc(n.nombre())));
     }
 
     /**
-     * La portada en versión liviana (se genera la primera vez); sin portada, el logo, que ya es chico;
-     * sin ninguno de los dos, la imagen de Agorá Catalog.
+     * La portada en 1200 px (WhatsApp no muestra imágenes pesadas; es la misma que ve el celular); sin portada, el
+     * logo, que ya es chico; sin ninguno de los dos, la imagen de Agorá Catalog.
      */
     private String imagen(Negocio n) {
-        Path portada = storage.ruta(n.portadaUrl());
-        if (portada == null || !Files.isRegularFile(portada)) return logoOPorDefecto(n);
-        String url = StorageService.urlVistaPrevia(n.portadaUrl());
-        Path destino = storage.ruta(url);
-        if (Files.isRegularFile(destino)) return url;
-        try {
-            Path tmp = Files.createTempFile(destino.getParent(), "og", ".tmp");
-            Files.write(tmp, imagenes.vistaPrevia(Files.readAllBytes(portada)));
-            Files.move(tmp, destino, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            return url;
-        } catch (IOException | RuntimeException e) {
-            log.warn("[OG] No se pudo generar la vista previa de {}: {}", portada, e.getMessage());
-            return logoOPorDefecto(n);
-        }
-    }
-
-    private static String logoOPorDefecto(Negocio n) {
+        String portada = storage.version(n.portadaUrl(), 1200);
+        if (portada != null) return portada;
         return n.logoUrl() != null ? n.logoUrl() : IMAGEN_POR_DEFECTO;
     }
 

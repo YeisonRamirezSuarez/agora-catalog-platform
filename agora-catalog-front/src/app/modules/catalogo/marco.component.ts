@@ -2,7 +2,7 @@ import {Component, computed, effect, ElementRef, inject, input, output, viewChil
 import {RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
-import {cop, plural} from './catalogo.util';
+import {cop, plural, version} from './catalogo.util';
 import {IconoComponent} from './icono.component';
 
 /** Una entrada del menú del catálogo. */
@@ -38,8 +38,8 @@ const iniciales = (s: string) => s.split(/\s+/).filter(w => w.length > 2 || /^[A
   host: {style: 'display:contents'},
   template: `
     <a class="brandlink" [routerLink]="store.base()" [attr.aria-label]="n().nombre + ': inicio'">
-      @if (n().logoUrl) {
-        <span class="logo has-img" aria-hidden="true"><img [src]="n().logoUrl" alt=""></span>
+      @if (n().logoUrl; as logo) {
+        <span class="logo has-img" aria-hidden="true"><img [src]="version(logo, 200)" alt=""></span>
       } @else {
         <span class="logo" aria-hidden="true">{{ ini() }}</span>
       }
@@ -54,6 +54,7 @@ const iniciales = (s: string) => s.split(/\s+/).filter(w => w.length > 2 || /^[A
 export class MarcaComponent {
   readonly store = inject(CatalogoStore);
   readonly n = this.store.negocio;
+  readonly version = version;
   readonly ini = computed(() => iniciales(this.n().nombre));
   readonly corto = computed(() => {
     const {nombre, nombreCorto: c} = this.n();

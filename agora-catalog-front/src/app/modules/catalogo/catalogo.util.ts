@@ -18,6 +18,12 @@ export const phone = (n: string): string => n.replace(/^(\d{2})(\d{3})(\d{3})(\d
 /** El dueño parte las líneas de los titulares con Enter. */
 export const lineas = (s: string | null | undefined): string[] => (s ?? '').split('\n');
 
+/** La foto en un tamaño más liviano (lado mayor en px): el backend la crea la primera vez que alguien la pide. */
+export const version = (url: string, lado: 200 | 400 | 1200 | 2000): string => url.replace(/\.jpg$/, `-${lado}.jpg`);
+
+/** srcset de una foto a todo el ancho. PaginaPublicaService adelanta la portada con este mismo texto: van iguales. */
+export const tamanos = (url: string): string => `${version(url, 1200)} 1200w, ${version(url, 2000)} 2000w, ${url} 3200w`;
+
 export const MSG_GENERAL = 'Hola, vi su catálogo y quiero hacer un pedido.';
 export const msgProducto = (p: Producto): string =>
   `Hola, vi en su catálogo: ${p.nombre}${p.presentacion ? ` (${p.presentacion})` : ''}. ¿Lo tiene disponible?`;

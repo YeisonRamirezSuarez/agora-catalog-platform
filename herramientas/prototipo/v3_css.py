@@ -261,7 +261,8 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .fchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 12px;border:1px solid var(--c-line);border-radius:999px;background:var(--paper);color:var(--c-ink);font-size:13px;font-weight:600}
 .fchip:hover{border-color:var(--c-ink)}
 .fchip svg{width:14px;height:14px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* overflow-anchor:none porque, al filtrar, Chrome corría la página para no mover la tarjeta que se ve y el filtro se iba de debajo del dedo. */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow-anchor:none}
 .grid .no-hits{grid-column:1/-1}
 /* La lista llega por tandas: «Ver más productos» al final de cada una. */
 .tanda{display:grid;justify-items:center;gap:10px;margin-top:22px;color:var(--c-muted);font-size:14px;text-align:center}

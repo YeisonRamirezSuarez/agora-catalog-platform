@@ -15,6 +15,7 @@ src/
 ├── environments/      environment.ts (desplegado) y environment.development.ts (local)
 └── testing/           test-setup.ts (huecos de jsdom) y test-providers.ts
 public/                favicon, íconos de app y site.webmanifest
+scripts/               adelantar-catalogo.mjs: corre solo después de `npm run build` y anota en index.html qué baja `/c/`
 ```
 
 Alias de importación: `@app/*` → `src/app/*`, `@env/*` → `src/environments/*`.
@@ -29,6 +30,8 @@ Alias de importación: `@app/*` → `src/app/*`, `@env/*` → `src/environments/
 - Tipografías: Playfair Display (`font-display`), Ms Madi (`font-hand`), Onest (`font-sans`).
 - Texto para el usuario en español neutro con tuteo. Precios en COP sin decimales: `$12.500`.
 - Mobile-first: el catálogo se usa sobre todo en celulares de gama media con datos móviles.
+- Las fotos grandes del catálogo se piden con `version()` o `tamanos()` (`catalogo.util.ts`), nunca la original. Los
+  tamaños están también en el back (`StorageService` y `PaginaPublicaService`): se cambian en los dos lados a la vez.
 - **Sin `styles: [...]` en línea en los componentes**: en Windows dejan colgado el proceso de esbuild y
   `ng build` termina el bundle pero nunca sale. Para `:host{display:contents}` usar
   `host: {style: 'display:contents'}`; para estilos de verdad, `styleUrl` a un archivo.
