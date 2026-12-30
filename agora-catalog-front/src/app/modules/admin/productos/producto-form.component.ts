@@ -40,7 +40,7 @@ type GrupoPresentacion = ReturnType<typeof grupoPresentacion>;
                 <button type="button" class="btn-link min-h-11" (click)="quitarFoto()">Quitar foto</button>
               }
             </div>
-            <p class="hint">JPG, PNG o WebP. Hasta 5 MB y 8000 px por lado.</p>
+            <p class="hint">JPG, PNG o WebP. Se achica sola para que suba rápido.</p>
           </section>
         </ng-template>
         <ng-template #avisos>
@@ -263,7 +263,7 @@ export class ProductoFormComponent implements OnInit {
     if (!elegida) return;
     let f: File;
     try {
-      f = await prepararFoto(elegida);
+      f = await prepararFoto(elegida, 1600);
     } catch (err) {
       this.error.set((err as Error).message);
       return;

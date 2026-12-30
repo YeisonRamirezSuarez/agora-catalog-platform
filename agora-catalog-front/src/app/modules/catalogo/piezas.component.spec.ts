@@ -1,6 +1,21 @@
 import {TestBed} from '@angular/core/testing';
 
-import {CantidadComponent} from './piezas.component';
+import {CantidadComponent, FotoComponent} from './piezas.component';
+
+describe('FotoComponent', () => {
+  it('mientras baja la foto grande se ve la miniatura que ya trajo el listado', () => {
+    const f = TestBed.createComponent(FotoComponent);
+    f.componentRef.setInput('src', '/api/uploads/1/productos/a.jpg');
+    f.detectChanges();
+    const foto: HTMLImageElement = f.nativeElement.querySelector('img');
+    expect(foto.style.backgroundImage).toBe('');
+
+    f.componentRef.setInput('previa', '/api/uploads/1/productos/a-400.jpg');
+    f.detectChanges();
+    expect(foto.style.backgroundImage).toContain('/api/uploads/1/productos/a-400.jpg');
+    expect(foto.getAttribute('src')).toBe('/api/uploads/1/productos/a.jpg');
+  });
+});
 
 describe('CantidadComponent', () => {
   it('la cantidad se escribe: solo dígitos, de 1 a 99', () => {

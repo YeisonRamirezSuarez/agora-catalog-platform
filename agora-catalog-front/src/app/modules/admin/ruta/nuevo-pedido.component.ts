@@ -12,12 +12,11 @@ import {PiezaComponent} from '@app/shared/components/vitrina/pieza.component';
 import {TecladoComponent} from '@app/shared/components/vitrina/teclado.component';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
 import {escritorio} from '@app/shared/utils/escritorio';
-import {NegocioService} from '@app/core/services/negocio.service';
 import {ADMIN_LINKS, cop} from '../admin.service';
 import {familias, FichaVentaComponent} from './ficha-venta.component';
 import {
-  abrevUnidad, cantidad, Carro, CarroDetalle, enlaceWhatsapp, FRACCIONABLES, leerCantidad, numeroPedido, Repisa, repisas, RutaService,
-  StockItem, telefonoValido, textoComprobante
+  abrevUnidad, cantidad, Carro, CarroDetalle, FRACCIONABLES, leerCantidad, numeroPedido, Repisa, repisas, RutaService,
+  StockItem, telefonoValido
 } from './ruta.service';
 
 /** Una línea del pedido que se está armando. */
@@ -290,7 +289,7 @@ const ENVIAR_WHATSAPP = 'agora.pedido.whatsapp';
                   <label for="p-tel">Número de WhatsApp (opcional)</label>
                   <input class="input" id="p-tel" name="telefono" type="tel" inputmode="tel" maxlength="20" autocomplete="off"
                          placeholder="300 123 4567" [(ngModel)]="telefono" [class.border-danger]="!telefonoOk()">
-                  <p class="hint">{{ telefonoOk() ? 'Con número se abre ese chat con el texto. Vacío, mandas el voucher a quien escojas.' : 'Revisa el número: deben ser 10 dígitos.' }}</p>
+                  <p class="hint">{{ telefonoOk() ? 'Con número se abre ese chat para pegar el voucher. Vacío, escoges a quién mandarlo.' : 'Revisa el número: deben ser 10 dígitos.' }}</p>
                 </div>
               }
             </div>
@@ -320,7 +319,6 @@ export class NuevoPedidoComponent implements OnInit {
   readonly hay = (s: StockItem) => `Hay ${cantidad(this.disponible(s))} ${this.abrev(s)}`;
   readonly falla = (s: StockItem) => this.errorDe(s);
 
-  private readonly negocio = inject(NegocioService);
   readonly empresa = computed(() => this.auth.usuario()?.empresaNombre ?? 'Panel del negocio');
   readonly carros = signal<Carro[]>([]);
   readonly cargandoCarros = signal(true);
@@ -642,9 +640,6 @@ export class NuevoPedidoComponent implements OnInit {
       this.errorConfirmar.set('Revisa el número de WhatsApp: deben ser 10 dígitos, o déjalo vacío para escoger el contacto.');
       return;
     }
-    // La pestaña de WhatsApp se abre ya, con el toque: abierta después de guardar, el navegador la bloquearía.
-    // Sin número no hace falta: el voucher se manda desde el comprobante.
-    const ventana = whatsapp && this.telefono.trim() ? window.open('', '_blank') : null;
     this.guardando.set(true);
     this.errorConfirmar.set('');
     const editando = this.editandoId();
@@ -659,16 +654,12 @@ export class NuevoPedidoComponent implements OnInit {
     };
     (editando ? this.api.editarPedido(editando, datos) : this.api.crearPedido({carroId, ...datos})).subscribe({
       next: p => {
-        const queryParams: Record<string, string | number> = editando ? {editado: 1} : {nuevo: 1};
-        if (whatsapp) {
-          const enlace = enlaceWhatsapp(textoComprobante(p, this.negocio.negocio()?.nombre ?? this.empresa(), cop), this.telefono);
-          // Si el navegador no dejó abrir la pestaña, el comprobante abre la ventana de WhatsApp con el número.
-          if (ventana) ventana.location.href = enlace; else Object.assign(queryParams, {whatsapp: 1, tel: this.telefono});
-        }
-        void this.router.navigate(['/admin/pedidos', p.id], {queryParams});
+        const queryParams: Record<string, number> = editando ? {editado: 1} : {nuevo: 1};
+        // El voucher se manda desde el comprobante. El número no va en la dirección: quedaría guardado en el historial.
+        if (whatsapp) queryParams['whatsapp'] = 1;
+        void this.router.navigate(['/admin/pedidos', p.id], {queryParams, state: {tel: whatsapp ? this.telefono : ''}});
       },
       error: err => {
-        ventana?.close();
         this.guardando.set(false);
         this.errorConfirmar.set(apiMessage(err));
         // Otro pedido pudo descontar del carro mientras tanto: se trae el stock al día.

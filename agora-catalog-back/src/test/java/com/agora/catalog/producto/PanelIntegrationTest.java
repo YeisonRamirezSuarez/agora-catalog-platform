@@ -1,5 +1,6 @@
 package com.agora.catalog.producto;
 
+import com.agora.catalog.storage.StorageService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,9 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
@@ -46,6 +50,8 @@ class PanelIntegrationTest {
     private JdbcTemplate jdbc;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private StorageService storage;
 
     private final String sufijo = UUID.randomUUID().toString().substring(0, 8);
     private String tokenA;
@@ -141,6 +147,25 @@ class PanelIntegrationTest {
                         .content("{\"cambios\":[{\"id\":" + sinOferta + ",\"precio\":6000},{\"id\":" + conOferta + ",\"precio\":12000}]}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/admin/productos/" + sinOferta).header("Authorization", tokenA)).andExpect(jsonPath("$.precio").value(6000));
+    }
+
+    /** La miniatura de los listados no se guarda aparte: el servidor la saca de la foto y se va con ella. */
+    @Test
+    void cadaProductoGuardaUnaSolaFotoYLaMiniaturaSaleDeElla() throws Exception {
+        long p = id(crearProducto(tokenA, catA, "Q-1", 10000, null));
+        String r = mvc.perform(multipart("/admin/productos/" + p + "/imagen").file(png("archivo", 900, 600)).header("Authorization", tokenA))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String foto = JsonPath.read(r, "$.imagenUrl"), miniatura = JsonPath.read(r, "$.imagenThumbUrl");
+        File carpeta = storage.ruta(foto).getParent().toFile();
+        assertThat(carpeta.list()).as("archivos del producto").hasSize(1);
+        assertThat(miniatura).isEqualTo(foto.replace(".jpg", "-400.jpg"));
+
+        byte[] jpg = mvc.perform(get(miniatura.substring("/api".length()))).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertThat(ImageIO.read(new ByteArrayInputStream(jpg)).getWidth()).isEqualTo(400);
+
+        mvc.perform(delete("/admin/productos/" + p + "/imagen").header("Authorization", tokenA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagenThumbUrl").isEmpty());
+        assertThat(carpeta.list()).isEmpty();
     }
 
     @Test

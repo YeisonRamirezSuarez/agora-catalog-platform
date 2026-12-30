@@ -270,13 +270,13 @@ export function textoComprobante(p: Pedido, negocio: string, cop: (n: number) =>
 }
 
 /**
- * Enlace de WhatsApp con el texto. Con número, abre el chat de ese número (a un celular colombiano de
- * 10 dígitos se le antepone el 57); sin número, WhatsApp deja escoger el contacto.
+ * Enlace de WhatsApp. Con número, abre el chat de ese número (a un celular colombiano de 10 dígitos se
+ * le antepone el 57); sin número, WhatsApp deja escoger el contacto. Solo puede llevar texto, no imágenes.
  */
 export function enlaceWhatsapp(texto: string, telefono: string): string {
   const tel = telefono.replace(/\D/g, '');
   const numero = tel.length === 10 && tel.startsWith('3') ? '57' + tel : tel;
-  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+  return `https://wa.me/${numero}${texto ? '?text=' + encodeURIComponent(texto) : ''}`;
 }
 
 /** Un número que sirve para WhatsApp: vacío (se escoge el contacto) o de 10 a 15 dígitos. */

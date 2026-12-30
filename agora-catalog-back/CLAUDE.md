@@ -41,6 +41,9 @@ Módulos previstos: `empresa`, `auth`, `categoria`, `producto`, `coleccion`, `im
 - Transacciones con `@Transactional` en el servicio, no en el repositorio.
 - Fechas de negocio con un `Clock` inyectable (oferta vigente, producto nuevo) para poder probarlas.
 - Precios en `numeric(12,0)` y `long`/`BigDecimal` en Java: pesos colombianos sin decimales.
+- Toda foto se abre con `ImagenService.leer()` (la valida y la endereza) y se guarda con `ImagenService.jpg()` (una sola
+  calidad para todas), nunca con `ImageIO` directo.
+- Una foto guardada se lee con `StorageService.original()`: con `S3_BUCKET` puede estar en el bucket y no en el disco.
 
 ## Seguridad
 

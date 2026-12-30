@@ -108,6 +108,22 @@ Para actualizar: `git pull && docker compose -f docker-compose.prod.yml up -d --
 publica puertos; la base y la API quedan dentro de la red de Docker. En producción no se cargan los
 datos de prueba.
 
+### Fotos en AWS S3 (opcional)
+
+Con `S3_BUCKET` en el `.env` del backend, las fotos originales se guardan en ese bucket y `STORAGE_PATH` queda como
+copia rápida: si se pierde, cada foto se vuelve a traer cuando alguien la pide. Las direcciones de las fotos
+(`/api/uploads/...`) no cambian y las versiones livianas se crean en el disco, nunca en el bucket. Sin la variable, todo
+sigue en el disco.
+
+- El servidor debe ser una máquina de AWS, en la misma región del bucket, con un rol que permita `s3:ListBucket`,
+  `s3:GetObject`, `s3:PutObject` y `s3:DeleteObject` en él. No se configuran llaves.
+- El bucket va privado: las fotos salen por el backend.
+- Si ya hay fotos, se copian antes de poner la variable, sin las versiones livianas:
+
+```bash
+aws s3 sync <carpeta de STORAGE_PATH> s3://<bucket>/ --exclude "*-200.jpg" --exclude "*-400.jpg" --exclude "*-1200.jpg" --exclude "*-2000.jpg"
+```
+
 ### Vista previa del link en WhatsApp
 
 El link de cada catálogo (`/c/{slug}-{hash}`) lo atiende el backend (`GET /api/public/paginas/...`):
@@ -119,7 +135,8 @@ atiende Angular y no hay vista previa.
 
 ## Respaldos
 
-Siempre la base (`pg_dump`) **y** la carpeta de fotos: una sin la otra no sirve.
+Siempre la base (`pg_dump`) **y** la carpeta de fotos: una sin la otra no sirve. Con `S3_BUCKET` las fotos están en el
+bucket y la carpeta es solo una copia parcial: el respaldo de las fotos es el bucket.
 
 **Nativo en Windows** (lo que se publica desde esta máquina): `scripts\respaldo\respaldar.ps1` lee la base
 y `STORAGE_PATH` del `.env` del backend y deja `bd-<fecha>.dump` y `fotos-<fecha>.zip` en `RESPALDO_DIR`

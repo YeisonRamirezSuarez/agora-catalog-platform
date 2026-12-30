@@ -124,13 +124,13 @@ import {voucher} from './voucher';
         <div class="sombra-tiquete fixed inset-0 z-50 flex items-end justify-center bg-black/70 px-2 pb-2 pt-6 sm:items-center print:hidden" (click)="$event.target === $event.currentTarget ? whatsappAbierto.set(false) : null">
           <div class="tiquete grid max-h-full w-full max-w-md gap-4 overflow-y-auto sm:px-7" role="dialog" aria-modal="true" aria-label="Enviar por WhatsApp">
             <h2 class="border-b-2 border-dashed border-line-strong pb-3 text-center font-display text-2xl font-semibold">Enviar por WhatsApp</h2>
+            <div class="field">
+              <label for="w-tel">Número (opcional)</label>
+              <input class="input" id="w-tel" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="300 123 4567"
+                     [ngModel]="telefono()" (ngModelChange)="telefono.set($event)" [class.border-danger]="!telefonoOk()">
+              @if (ayuda(); as a) { <p class="hint">{{ a }}</p> }
+            </div>
             @if (comoTexto()) {
-              <div class="field">
-                <label for="w-tel">Número (opcional)</label>
-                <input class="input" id="w-tel" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="300 123 4567"
-                       [ngModel]="telefono()" (ngModelChange)="telefono.set($event)" [class.border-danger]="!telefonoOk()">
-                <p class="hint">{{ telefonoOk() ? 'Si lo dejas vacío, WhatsApp te deja escoger a quién mandarlo.' : 'Revisa el número: deben ser 10 dígitos.' }}</p>
-              </div>
               <p class="burbuja" tabindex="0" role="group" aria-label="Así llega el mensaje">@for (t of mensaje().split('*'); track $index) {@if ($index % 2) {<b>{{ t }}</b>} @else {<span>{{ t }}</span>}}</p>
             } @else {
               <div class="voucher" tabindex="0" role="group" aria-label="Así llega el voucher">
@@ -141,7 +141,7 @@ import {voucher} from './voucher';
             <div class="grid gap-2">
               @if (comoTexto()) {
                 @if (telefonoOk()) {
-                  <a class="btn min-h-14 rounded-2xl border-whatsapp bg-whatsapp text-lg text-white hover:bg-whatsapp-press" [href]="whatsapp()" target="_blank" rel="noopener" (click)="whatsappAbierto.set(false)">
+                  <a class="btn min-h-14 rounded-2xl border-whatsapp bg-whatsapp text-lg text-white hover:bg-whatsapp-press" [href]="whatsapp()" [attr.target]="tactil ? null : '_blank'" rel="noopener" (click)="whatsappAbierto.set(false)">
                     {{ telefono().trim() ? 'Abrir WhatsApp' : 'Escoger contacto en WhatsApp' }}
                   </a>
                 } @else {
@@ -149,14 +149,20 @@ import {voucher} from './voucher';
                 }
                 @if (!sinVoucher()) { <button type="button" class="btn min-h-12 rounded-2xl" (click)="comoTexto.set(false)">Enviar el voucher</button> }
               } @else {
-                @if (comparte()) {
+                @if (pega() && copiado()) {
+                  <a class="btn min-h-14 rounded-2xl border-whatsapp bg-whatsapp text-lg text-white hover:bg-whatsapp-press" id="w-chat" [href]="chat()" [attr.target]="tactil ? null : '_blank'" rel="noopener" (click)="whatsappAbierto.set(false)">Abrir el chat</a>
+                } @else if (comparte() && !pega()) {
                   <button type="button" class="btn min-h-14 rounded-2xl border-whatsapp bg-whatsapp text-lg text-white hover:bg-whatsapp-press" [disabled]="!archivos().length" (click)="compartir()">Enviar voucher</button>
                 } @else if (copia()) {
                   <button type="button" class="btn min-h-14 rounded-2xl border-whatsapp bg-whatsapp text-lg text-white hover:bg-whatsapp-press" [disabled]="!archivos().length" (click)="copiar()">Copiar voucher</button>
                 }
                 @if (avisoVoucher()) { <p class="text-center text-[15px]" role="status">{{ avisoVoucher() }}</p> }
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" class="btn min-h-12 rounded-2xl" [disabled]="!archivos().length" (click)="descargar()">Descargar</button>
+                  @if (pega() && comparte()) {
+                    <button type="button" class="btn min-h-12 rounded-2xl" [disabled]="!archivos().length" (click)="compartir()">Escoger contacto</button>
+                  } @else {
+                    <button type="button" class="btn min-h-12 rounded-2xl" [disabled]="!archivos().length" (click)="descargar()">Descargar</button>
+                  }
                   <button type="button" class="btn min-h-12 rounded-2xl" (click)="comoTexto.set(true)">Enviar texto</button>
                 </div>
               }
@@ -208,10 +214,25 @@ export class ComprobanteComponent implements OnInit {
   /** El navegador no pudo crear la imagen: queda el texto. */
   readonly sinVoucher = signal(false);
   readonly avisoVoucher = signal('');
+  /** En el celular WhatsApp se abre desde la misma ventana: otra quedaría en blanco al volver. */
+  readonly tactil = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   /** En el celular la imagen se comparte; en computador se copia y se pega en el chat. */
-  readonly comparte = computed(() => window.matchMedia('(pointer: coarse)').matches
-    && (!this.archivos().length || !!navigator.canShare?.({files: this.archivos()})));
+  readonly comparte = computed(() => this.tactil && (!this.archivos().length || !!navigator.canShare?.({files: this.archivos()})));
   readonly copia = computed(() => this.archivos().length < 2 && typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write);
+  /** Con número la imagen se copia y se pega en ese chat, porque ningún enlace de WhatsApp lleva una imagen. */
+  readonly pega = computed(() => !!this.telefono().trim() && this.telefonoOk() && this.copia());
+  readonly chat = computed(() => enlaceWhatsapp('', this.telefono()));
+  /** El chat se ofrece con la imagen ya copiada: salir en el mismo toque corta la copia a medias. */
+  readonly copiado = signal(false);
+
+  readonly ayuda = computed(() => {
+    if (!this.telefonoOk()) return 'Revisa el número: deben ser 10 dígitos.';
+    if (this.comoTexto() || !this.telefono().trim()) return 'Si lo dejas vacío, escoges en WhatsApp a quién mandarlo.';
+    if (this.pega()) return this.copiado() ? '' : 'Copia el voucher, abre este chat y pégalo.';
+    const n = this.archivos().length;
+    return (n > 1 ? `Son ${n} imágenes y en el chat se pega solo una: ` : 'Este navegador no deja copiar la imagen: ')
+      + (this.comparte() ? 'envía el voucher y escoge el contacto.' : 'descarga el voucher y adjúntalo en el chat.');
+  });
 
   constructor() {
     // Se crea al abrir la ventana: compartir y copiar solo se permiten dentro del toque, sin esperas.
@@ -221,6 +242,7 @@ export class ComprobanteComponent implements OnInit {
       let vigente = true;
       alLimpiar(() => vigente = false);
       this.avisoVoucher.set('');
+      this.copiado.set(false);
       voucher(p, {nombre: negocio?.nombre ?? this.empresa(), logoUrl: negocio?.logoUrl ?? null}).then(a => {
         if (!vigente) return;
         this.soltarImagenes();
@@ -252,9 +274,13 @@ export class ComprobanteComponent implements OnInit {
   async copiar(): Promise<void> {
     try {
       await navigator.clipboard.write([new ClipboardItem({'image/png': this.archivos()[0]})]);
-      this.avisoVoucher.set('Voucher copiado. Abre el chat en WhatsApp y pégalo con Ctrl + V.');
+      this.copiado.set(true);
+      setTimeout(() => document.getElementById('w-chat')?.focus());
+      this.avisoVoucher.set('Voucher copiado. ' + (this.tactil ? 'En el chat mantén presionado el cuadro de mensaje, toca Pegar y envía.'
+        : 'Abre el chat en WhatsApp y pégalo con Ctrl + V.'));
     } catch {
-      this.avisoVoucher.set('El navegador no dejó copiarlo. Descárgalo y adjúntalo en el chat.');
+      this.avisoVoucher.set(this.comparte() ? 'No se pudo copiar. Mándalo con «Escoger contacto».'
+        : 'El navegador no dejó copiarlo. Descárgalo y adjúntalo en el chat.');
     }
   }
 
@@ -271,11 +297,9 @@ export class ComprobanteComponent implements OnInit {
   ngOnInit(): void {
     this.nuevo.set(!!this.route.snapshot.queryParamMap.get('nuevo'));
     this.editado.set(!!this.route.snapshot.queryParamMap.get('editado'));
-    // Desde «Nuevo pedido» con WhatsApp marcado, cuando el navegador no dejó abrir la pestaña sola.
+    // Desde «Nuevo pedido» con WhatsApp marcado.
     if (this.route.snapshot.queryParamMap.get('whatsapp')) {
-      this.telefono.set(this.route.snapshot.queryParamMap.get('tel') ?? '');
-      // Con número escrito se pidió ese chat, y a un número solo se le puede mandar texto.
-      this.comoTexto.set(!!this.telefono());
+      this.telefono.set(history.state?.tel ?? '');
       this.whatsappAbierto.set(true);
     }
     this.api.pedido(Number(this.route.snapshot.paramMap.get('id'))).subscribe({

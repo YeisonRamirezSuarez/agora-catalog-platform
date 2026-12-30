@@ -1,8 +1,9 @@
 import {Component, computed, effect, ElementRef, inject, input, output, viewChild} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
+import {version} from '@app/shared/utils/foto';
 import {CatalogoStore} from './catalogo.store';
-import {cop, plural, version} from './catalogo.util';
+import {cop, plural} from './catalogo.util';
 import {IconoComponent} from './icono.component';
 
 /** Una entrada del menú del catálogo. */

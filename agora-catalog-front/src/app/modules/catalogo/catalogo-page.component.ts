@@ -1,8 +1,9 @@
 import {afterNextRender, afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, Injector, input, signal, viewChild} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 
+import {tamanos, version} from '@app/shared/utils/foto';
 import {CatalogoStore} from './catalogo.store';
-import {categoriasVisibles, FILTROS_VACIOS, leerFiltros, lineas, ORDENES, plural, tamanos, textoPrecio, version} from './catalogo.util';
+import {categoriasVisibles, FILTROS_VACIOS, leerFiltros, lineas, ORDENES, plural, textoPrecio} from './catalogo.util';
 import {IconoComponent} from './icono.component';
 import {TarjetaComponent, VacioComponent} from './piezas.component';
 

@@ -30,8 +30,10 @@ Alias de importación: `@app/*` → `src/app/*`, `@env/*` → `src/environments/
 - Tipografías: Playfair Display (`font-display`), Ms Madi (`font-hand`), Onest (`font-sans`).
 - Texto para el usuario en español neutro con tuteo. Precios en COP sin decimales: `$12.500`.
 - Mobile-first: el catálogo se usa sobre todo en celulares de gama media con datos móviles.
-- Las fotos grandes del catálogo se piden con `version()` o `tamanos()` (`catalogo.util.ts`), nunca la original. Los
-  tamaños están también en el back (`StorageService` y `PaginaPublicaService`): se cambian en los dos lados a la vez.
+- Las fotos grandes, en el catálogo y en el panel, se piden con `version()` o `tamanos()` (`shared/utils/foto.ts`),
+  nunca la original sola. Los tamaños están también en el back (`StorageService` y `PaginaPublicaService`): se cambian en
+  los dos lados a la vez.
+- Toda foto que sube el dueño pasa primero por `prepararFoto(archivo, lado)`: la achica en el navegador.
 - **Sin `styles: [...]` en línea en los componentes**: en Windows dejan colgado el proceso de esbuild y
   `ng build` termina el bundle pero nunca sale. Para `:host{display:contents}` usar
   `host: {style: 'display:contents'}`; para estilos de verdad, `styleUrl` a un archivo.

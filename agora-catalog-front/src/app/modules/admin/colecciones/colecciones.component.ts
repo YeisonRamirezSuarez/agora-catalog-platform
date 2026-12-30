@@ -8,7 +8,7 @@ import {MarcaAguaComponent} from '@app/shared/components/vitrina/marca-agua.comp
 import {filas, relleno} from '@app/shared/components/vitrina/mosaico.component';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
 import {escritorio} from '@app/shared/utils/escritorio';
-import {prepararFoto} from '@app/shared/utils/foto';
+import {prepararFoto, version} from '@app/shared/utils/foto';
 import {ADMIN_LINKS, AdminService, fotoPorCategoria, Coleccion, Producto} from '../admin.service';
 
 const MAXIMO = 6;
@@ -99,7 +99,8 @@ const sinTildes = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-�
             cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped)="soltar($event)">
           @for (k of colecciones(); track k.id; let i = $index) {
             <li class="cuadro" cdkDrag [class.sin-foto]="!k.imagenUrl && !fotos(k.productos).length" [class.apagado]="!k.visible">
-              @if (k.imagenUrl) { <img [src]="k.imagenUrl" alt="" loading="lazy"> }
+              <!-- 130px: en celular basta la foto de 400, aunque la pantalla sea de las más nítidas. -->
+              @if (k.imagenUrl) { <img [srcset]="version(k.imagenUrl, 400) + ' 400w, ' + k.imagenUrl + ' 1200w'" sizes="(min-width: 1024px) 33vw, 130px" [src]="version(k.imagenUrl, 400)" alt="" loading="lazy"> }
               @else if (fotos(k.productos).length) { <ng-container [ngTemplateOutlet]="collage" [ngTemplateOutletContext]="{$implicit: fotos(k.productos)}" /> }
               @else { <span class="inicial-cuadro" aria-hidden="true">{{ k.nombre.charAt(0) }}</span> }
               <span class="rotulo-cuadro">
@@ -197,6 +198,7 @@ export class ColeccionesComponent implements OnInit {
   readonly escritorio = escritorio();
   readonly relleno = relleno;
   readonly filas = filas;
+  readonly version = version;
   readonly maximo = MAXIMO;
 
   readonly empresa = computed(() => this.auth.usuario()?.empresaNombre ?? 'Panel del negocio');
@@ -280,7 +282,7 @@ export class ColeccionesComponent implements OnInit {
     if (!elegida) return;
     let f: File;
     try {
-      f = await prepararFoto(elegida);
+      f = await prepararFoto(elegida, 1600);
     } catch (err) {
       this.error.set((err as Error).message);
       return;

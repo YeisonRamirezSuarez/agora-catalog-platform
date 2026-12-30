@@ -4,6 +4,7 @@ import {IsActiveMatchOptions, RouterLink, RouterLinkActive} from '@angular/route
 
 import {AuthService} from '@app/core/services/auth.service';
 import {Modulo, NegocioService} from '@app/core/services/negocio.service';
+import {version} from '@app/shared/utils/foto';
 
 export interface PanelLink {
   label: string;
@@ -43,7 +44,7 @@ export function iniciales(nombre: string): string {
             }
             @if (negocio.negocio(); as n) {
               @if (n.logoUrl) {
-                <img [src]="n.logoUrl" alt="" width="44" height="44" class="size-9 shrink-0 rounded-xl object-cover lg:size-11">
+                <img [src]="version(n.logoUrl, 200)" alt="" width="44" height="44" class="size-9 shrink-0 rounded-xl object-cover lg:size-11">
               } @else {
                 <span class="sello-negocio hidden lg:grid" aria-hidden="true">{{ iniciales(n.nombre) }}</span>
               }
@@ -153,6 +154,7 @@ export class PanelShellComponent {
   readonly menu = signal(false);
   readonly cuenta = signal(false);
   readonly iniciales = iniciales;
+  readonly version = version;
   /** El enlace sigue activo aunque la dirección lleve parámetros (?carro=1). */
   readonly exacta: IsActiveMatchOptions = {paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored'};
   /** Los enlaces que el negocio puede usar: los de un módulo, solo si lo tiene. */

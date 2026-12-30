@@ -1,7 +1,7 @@
 import {Categoria, Negocio, Producto} from './catalogo.models';
 import {
   categoriasVisibles, contiene, cop, costoDomicilio, estadoHorario, filtrosAQuery, leerFiltros, mensajePedido, norm, palabras, phone,
-  resumenDomicilio, resumenHorario, tamanos, textoPrecio, tramosDePrecio, version
+  resumenDomicilio, resumenHorario, textoPrecio, tramosDePrecio
 } from './catalogo.util';
 
 const queso = {
@@ -29,13 +29,6 @@ describe('catalogo.util', () => {
     expect(hay('Queso campesino', 'queso bloque')).toBe(false);
     // Una palabra corta no pierde la «s»: «gas» no es «ga», y «tres» no puede quedar en «tr».
     expect([palabras('gas'), palabras('tres'), palabras('la'), palabras('  ')]).toEqual([['gas'], ['tre'], ['la'], []]);
-  });
-
-  it('pide cada foto en el tamaño que se ve', () => {
-    expect(version('/api/uploads/1/logo/a.jpg', 200)).toBe('/api/uploads/1/logo/a-200.jpg');
-    // Lo mismo que adelanta el backend (PaginaPublicaIntegrationTest): si cambia un solo lado, la portada se baja dos veces.
-    expect(tamanos('/api/uploads/1/portada/a.jpg')).toBe('/api/uploads/1/portada/a-1200.jpg 1200w, '
-      + '/api/uploads/1/portada/a-2000.jpg 2000w, /api/uploads/1/portada/a.jpg 3200w');
   });
 
   it('arma el mensaje del pedido con o sin precios', () => {

@@ -1,4 +1,4 @@
-import {ItemPedido, Pedido, textoComprobante} from './ruta.service';
+import {enlaceWhatsapp, ItemPedido, Pedido, textoComprobante} from './ruta.service';
 
 describe('textoComprobante', () => {
 
@@ -35,4 +35,11 @@ describe('textoComprobante', () => {
     expect(t).toContain('N° 0012 (corregido)');
     expect(t).toMatch(/Notas: Paga el viernes$/);
   });
+});
+
+describe('enlaceWhatsapp', () => {
+
+  it('sin texto solo abre el chat de ese número', () => expect(enlaceWhatsapp('', '300 123 4567')).toBe('https://wa.me/573001234567'));
+
+  it('sin número lleva el texto y WhatsApp deja escoger el contacto', () => expect(enlaceWhatsapp('Hola a todos', '')).toBe('https://wa.me/?text=Hola%20a%20todos'));
 });

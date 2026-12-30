@@ -16,9 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
 import java.util.HashSet;
 
 /** Configuración del catálogo que edita el administrador del negocio: textos, colores, WhatsApp, sellos y fotos. */
@@ -97,7 +97,7 @@ public class ConfiguracionService {
         String original;
         if (archivo != null && archivo.length > 0) {
             img = imagenes.leer(archivo);
-            original = storage.guardar(empresaId, "originales", jpg(img));
+            original = storage.guardar(empresaId, "originales", imagenes.jpg(img));
         } else if (originalActual != null) {
             img = leerGuardada(originalActual);
             original = originalActual;
@@ -130,7 +130,9 @@ public class ConfiguracionService {
 
     private BufferedImage leerGuardada(String url) {
         try {
-            return ImageIO.read(storage.root().resolve(url.substring(StorageService.URL_PREFIX.length())).toFile());
+            Path foto = storage.original(url);
+            if (foto == null) throw new NoSuchFileException(url);
+            return ImageIO.read(foto.toFile());
         } catch (IOException e) {
             throw new IllegalArgumentException("No encontramos la foto guardada: súbela de nuevo", e);
         }
@@ -148,15 +150,5 @@ public class ConfiguracionService {
             w = (int) Math.round(h * prop);
         }
         return new ImagenService.Recorte((img.getWidth() - w) / 2, (img.getHeight() - h) / 2, w, h);
-    }
-
-    private static byte[] jpg(BufferedImage img) {
-        try {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            ImageIO.write(img, "jpg", out);
-            return out.toByteArray();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

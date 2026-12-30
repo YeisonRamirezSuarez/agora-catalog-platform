@@ -12,7 +12,8 @@ import {IconoComponent} from './icono.component';
   host: {'[class]': '"ph " + clase()'},
   template: `
     @if (src() && !fallo()) {
-      <img [src]="src()" alt="" loading="lazy" decoding="async" (error)="fallo.set(true)">
+      <img [src]="src()" alt="" loading="lazy" decoding="async" style="background-position:center;background-size:cover"
+           [style.background-image]="previa() ? 'url(' + previa() + ')' : null" (error)="fallo.set(true)">
     } @else {
       <span class="ph-none"><svg catIcono="photo"></svg></span>
     }
@@ -20,6 +21,8 @@ import {IconoComponent} from './icono.component';
 })
 export class FotoComponent {
   readonly src = input<string | null>(null);
+  /** La miniatura, que el listado ya bajó: se ve al instante mientras llega `src`. */
+  readonly previa = input<string | null>(null);
   readonly clase = input('');
   readonly fallo = linkedSignal({source: this.src, computation: () => false});
 }

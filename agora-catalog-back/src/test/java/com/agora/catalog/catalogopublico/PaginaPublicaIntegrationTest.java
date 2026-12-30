@@ -72,7 +72,7 @@ class PaginaPublicaIntegrationTest {
                         "<meta property=\"og:url\" content=\"https://catalogo.test/c/" + link + "\">")))
                 .andExpect(content().string(containsString("content=\"https://catalogo.test/api" + foto + "-1200.jpg\"")))
                 .andExpect(content().string(not(containsString("<!--og-->"))))
-                // Lo que se adelanta es lo mismo que pide el front (tamanos() en catalogo.util.spec.ts).
+                // Lo que se adelanta es lo mismo que pide el front (tamanos() en foto.spec.ts).
                 .andExpect(content().string(containsString("as=\"fetch\" crossorigin href=\"/api/public/catalogos/" + hash + "\"")))
                 .andExpect(content().string(containsString("imagesrcset=\"/api" + foto + "-1200.jpg 1200w, /api" + foto
                         + "-2000.jpg 2000w, /api" + foto + ".jpg 3200w\"")))

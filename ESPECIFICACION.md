@@ -17,10 +17,10 @@ Plataforma SaaS propia donde cada negocio (empresa) publica su catálogo de prod
 |---|---|
 | Backend | Java 21, Spring Boot 4.1, Gradle, Spring Security + JWT (access + refresh), **JdbcTemplate** (sin JPA), Flyway, Bean Validation, springdoc-openapi (Swagger), Lombok |
 | Excel | Apache POI (`poi-ooxml`), con un `common/export` propio |
-| Imágenes | Thumbnailator. Entrada JPG, PNG o WebP (WebP se lee con `com.twelvemonkeys.imageio:imageio-webp`). **Salida siempre JPG** |
+| Imágenes | Thumbnailator. Entrada JPG, PNG o WebP (WebP se lee con `com.twelvemonkeys.imageio:imageio-webp`). **Salida siempre JPG** progresivo, calidad 0,80 |
 | Base de datos | PostgreSQL 16 o superior, esquema `main` |
 | Frontend | Angular 21 standalone, signals, Tailwind 3, Vitest, Node 24. **CSR** (sin SSR, ver §5) |
-| Archivos | `StorageService` sobre el disco local del servidor, servido como estático. Una sola implementación (ver §14, decisión 10) |
+| Archivos | `StorageService` sobre el disco local del servidor, servido como estático. Con `S3_BUCKET`, las fotos originales viven en AWS S3 y el disco es una copia rápida (ver §14, decisiones 10 y 25) |
 | Infra local | PostgreSQL nativo o `docker-compose.yml` (PostgreSQL 16, API y front con Caddy) |
 
 ### Estructura del monorepo
@@ -123,7 +123,7 @@ Implementación: columna `usuario.rol` y `@PreAuthorize("hasRole('ADMIN_EMPRESA'
 **refresh_token**: `id`, `usuario_id`, `token_hash`, `expira_en`, `revocado`
 
 **categoria**: `id`, `empresa_id`, `nombre`, `orden`, `activa`, `imagen_url`; único `(empresa_id, nombre)`
-- Franja del inicio: `banner_activo` (default false), `banner_url` (3200×1200), `banner_titulo` (≤ 40, admite saltos de línea), `banner_frase` (≤ 80), `banner_nota` (≤ 32, etiqueta de papel manuscrita).
+- Franja del inicio: `banner_activo` (default false), `banner_url` (hasta 3200×1200), `banner_titulo` (≤ 40, admite saltos de línea), `banner_frase` (≤ 80), `banner_nota` (≤ 32, etiqueta de papel manuscrita).
 - Solo una categoría por empresa tiene la franja: índice único parcial `(empresa_id) WHERE banner_activo`. Activarla en una la desactiva en la otra, en la misma transacción.
 
 **producto**
@@ -181,10 +181,10 @@ Reglas:
 
 **Panel empresa (`ADMIN_EMPRESA`)**
 - `GET/PUT /admin/empresa` (configuración, colores, toggles; no puede cambiar `public_hash` ni `activa`)
-- `POST /admin/empresa/logo` y `POST /admin/empresa/portada`: multipart con `archivo` (opcional: si falta, se recorta de nuevo el original guardado) y `recorte` = rectángulo en píxeles del original (`x`, `y`, `ancho`, `alto`). Mismas reglas de archivo que la imagen de producto (5 MB, 8000 px por lado, dimensiones leídas antes de decodificar). El backend valida el rectángulo y genera el JPG final: logo 512×512, portada 3200×1508. En el logo el rectángulo puede salirse de la imagen (logo alejado para que entre completo) y lo que sobra se rellena de blanco. En la portada debe quedar dentro.
+- `POST /admin/empresa/logo` y `POST /admin/empresa/portada`: multipart con `archivo` (opcional: si falta, se recorta de nuevo el original guardado) y `recorte` = rectángulo en píxeles del original (`x`, `y`, `ancho`, `alto`). Mismas reglas de archivo que la imagen de producto (5 MB, dimensiones leídas antes de decodificar), pero con **4000 px por lado** como máximo, porque se abren enteras para recortarlas; el panel nunca manda más. El backend valida el rectángulo y genera el JPG final: logo 512×512, portada 3200×1508; un recorte con menos píxeles se guarda en su tamaño, sin agrandarlo. En el logo el rectángulo puede salirse de la imagen (logo alejado para que entre completo) y lo que sobra se rellena de blanco. En la portada debe quedar dentro.
 - `DELETE /admin/empresa/logo` y `DELETE /admin/empresa/portada` los quitan.
 - CRUD `/admin/categorias` + `PUT /admin/categorias/orden`
-- `PUT /admin/categorias/{id}/franja` (multipart: `titulo`, `frase`, `nota`, `archivo` opcional si ya tiene foto) y `DELETE /admin/categorias/{id}/franja`. Misma regla de imagen que el producto; salida JPG 3200×1200.
+- `PUT /admin/categorias/{id}/franja` (multipart: `titulo`, `frase`, `nota`, `archivo` opcional si ya tiene foto) y `DELETE /admin/categorias/{id}/franja`. Mismas reglas de imagen que la portada; salida JPG de hasta 3200×1200, sin agrandar la foto.
 - CRUD `/admin/colecciones` (máx. 6; `productos` = lista de ids de la empresa) + `PUT /admin/colecciones/orden` + `POST /admin/colecciones/{id}/imagen`
 - CRUD `/admin/productos` con paginación (`PageResponse`), búsqueda y filtro por categoría/disponibilidad
 - `PATCH /admin/productos/{id}/disponible`
@@ -192,7 +192,9 @@ Reglas:
 - `POST /admin/productos/{id}/imagen`:
   - Máximo 5 MB y **8000 px por lado**; jpg, png o webp.
   - Leer ancho y alto de la cabecera (`ImageReader.getWidth(0)` / `getHeight(0)`) **antes** de decodificar: un PNG de pocos MB puede ocupar varios GB de RAM al decodificarse.
-  - Generar imagen máx. 1200 px + miniatura 400 px, ambas en JPG.
+  - Generar una sola imagen de máx. 1200 px, en JPG. La miniatura de los listados (`imagen_thumb_url`) es su versión liviana `<foto>-400.jpg`: no se guarda aparte.
+  - Aplicar el giro que anota el celular (EXIF): una foto tomada de pie queda de pie.
+  - El panel achica toda foto en el navegador antes de subirla (lado mayor a 1600 px; portada y franja, 4000 px), para que suba rápido con datos móviles.
 - `GET /admin/dashboard` (contadores)
 - `GET /admin/estadisticas?dias=30` (7 a 90): visitas, pedidos enviados y clics a WhatsApp por día, y los 5 productos más vistos. Los suma `POST /public/catalogos/{publicHash}/eventos` (`VISITA`, `PRODUCTO` con `productoId`, `PEDIDO`, `WHATSAPP`), que manda el catálogo público: contadores por día en `estadistica_diaria`, sin datos de quien visita. Visita y producto cuentan una vez por sesión del navegador; con una sesión del panel abierta no se cuenta.
 
@@ -269,7 +271,7 @@ Diseño pedido por el cliente: portada fotográfica oscura con titular serif gra
 
 **General**
 - Tipografías: Playfair Display (titulares, con cursiva), Ms Madi (notas manuscritas), Onest (todo lo funcional). Elegidas comparándolas con el boceto del cliente.
-- Imágenes lazy, miniaturas en listados. La portada, la franja, los planes y el logo se piden en el tamaño que se ve: `<foto>-200.jpg`, `-400`, `-1200` o `-2000`, versiones livianas que el backend crea la primera vez que alguien las pide y borra junto con la foto.
+- Imágenes lazy, miniaturas en listados. La portada, la franja, los planes y el logo se piden en el tamaño que se ve, también en el panel: `<foto>-200.jpg`, `-400`, `-1200` o `-2000`, versiones livianas que el backend crea la primera vez que alguien las pide y borra junto con la foto.
 - **Vista previa al compartir**: la resuelve el backend (§5). Toda la app es CSR.
 - `color_primario` / `color_secundario` aplicados como CSS variables (`--brand`, `--accent`).
 
@@ -316,10 +318,10 @@ Diseño pedido por el cliente: portada fotográfica oscura con titular serif gra
   - lógica de oferta vigente y fechas invertidas;
   - importación Excel (válidos y con errores);
   - desactivar empresa o usuario corta login y refresh;
-  - imagen de más de 8000 px rechazada sin decodificarla.
+  - imagen de producto de más de 8000 px, o de más de 4000 px para recortar, rechazada sin decodificarla.
 - Tests unitarios en Angular (Vitest) para servicios y el interceptor de auth.
 - CORS configurable con `CORS_ALLOWED_ORIGINS`.
-- Configuración por variables de entorno en `agora-catalog-back/.env` (lo carga solo `SecretsEnvironmentPostProcessor`): `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `STORAGE_PATH`, `FRONT_INDEX_PATH`, `FRONTEND_URL` (URL pública: correos y Open Graph), `CORS_ALLOWED_ORIGINS`, `TRUSTED_PROXY_COUNT`, `APP_TIME_ZONE` (`America/Bogota`). Sin secretos en el repo; `.env.example` documentado.
+- Configuración por variables de entorno en `agora-catalog-back/.env` (lo carga solo `SecretsEnvironmentPostProcessor`): `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `STORAGE_PATH`, `S3_BUCKET` (opcional), `FRONT_INDEX_PATH`, `FRONTEND_URL` (URL pública: correos y Open Graph), `CORS_ALLOWED_ORIGINS`, `TRUSTED_PROXY_COUNT`, `APP_TIME_ZONE` (`America/Bogota`). Sin secretos en el repo; `.env.example` documentado.
 - `README.md` con cómo levantar todo en local.
 
 ## 11. Despliegue
@@ -330,14 +332,13 @@ Diseño pedido por el cliente: portada fotográfica oscura con titular serif gra
   - sirve `/uploads/*` desde `STORAGE_PATH`;
   - reenvía `/api/*` al backend y `/c/*` a `/api/public/paginas/*`.
 - Objetivo: un VPS pequeño con dominio propio.
-- Backups diarios: `pg_dump` de PostgreSQL **y** copia de la carpeta de imágenes (`STORAGE_PATH`), con una copia fuera del VPS.
+- Backups diarios: `pg_dump` de PostgreSQL **y** copia de la carpeta de imágenes (`STORAGE_PATH`), con una copia fuera del VPS. Con `S3_BUCKET` las imágenes ya están fuera del servidor, en el bucket.
 
 ## 12. Fuera de alcance (no construir ahora)
 
 Pagos en línea, pedidos guardados en el servidor (el pedido solo vive en el navegador y sale por WhatsApp), estado de pedidos, inventario/stock numérico, facturación (salvo lo que pide la venta en ruta, §15: stock por carro y pedidos a tiendas; sigue sin haber stock de bodega ni factura electrónica), login de clientes finales, favoritos guardados en el servidor (hoy viven en el navegador), app móvil nativa, exportación a PDF. El modelo debe permitir agregarlos después sin rehacerlo.
 
 También se pospone:
-- S3 / Cloudflare R2 para imágenes: cuando el disco o el ancho de banda del VPS no alcancen.
 - SSR: solo si algún día se necesita posicionamiento en Google.
 
 ## 13. Plan de trabajo (en este orden, una fase a la vez)
@@ -359,7 +360,7 @@ Al terminar cada fase: compilar, correr tests y resumir qué quedó hecho antes 
 | # | Decisión | Por qué |
 |---|---|---|
 | 1 | Monorepo con back y front separados y convenciones comunes | Una sola convención para los dos lados |
-| 2 | Límite de 8000 px por lado, revisado antes de decodificar | Un PNG de 5 MB puede ocupar GB de RAM y tumbar la API de todas las empresas |
+| 2 | Límite de 8000 px por lado (4000 px en logo, portada y franja, que se abren enteras para recortarlas), revisado antes de decodificar. La de producto se abre a 2400 px y de ahí baja a 1200 | Un PNG de 5 MB puede ocupar GB de RAM y tumbar la API de todas las empresas. Así una foto de 48 megapíxeles cabe en un servidor de 2 GB |
 | 3 | Login y refresh revisan `activo`; desactivar revoca los tokens | Desactivar debe cortar el acceso en ≤ 15 min, no en 7 días |
 | 4 | IP real con `ClientIpResolver` detrás del proxy | Sin eso, todos los visitantes comparten un solo cupo |
 | 5 | Salida JPG; WebP solo de entrada, con TwelveMonkeys | El JDK no lee ni escribe WebP |
@@ -367,7 +368,7 @@ Al terminar cada fase: compilar, correr tests y resumir qué quedó hecho antes 
 | 7 | Sin SSR: el backend escribe las etiquetas Open Graph | WhatsApp no ejecuta JavaScript; evita un runtime Node en producción |
 | 8 | Importación sin estado temporal: se reenvía el archivo | Sin tabla temporal ni expiración; sobrevive a un deploy entre los dos pasos |
 | 9 | `RateLimitFilter` propio en memoria, sin Bucket4j; cupo público aparte | Sin dependencia nueva; los operadores móviles comparten IP |
-| 10 | Imágenes en disco local + backup fuera del VPS | Un VPS y un cliente; S3/R2 cuando haga falta |
+| 10 | Imágenes en disco local + backup fuera del VPS | Un VPS y un cliente; S3 opcional desde el 2026-12-30 (decisión 25) |
 | 11 | Precios ocultos ocultan también las ofertas | No revelar descuentos ni mostrar una sección rota |
 | 12 | `oferta_desde <= oferta_hasta` | Evita ofertas que nunca aparecen |
 | 13 | Solo las piezas transversales listadas en §2 | Evita miles de líneas de RBAC, MFA y correo sin uso |
@@ -381,6 +382,9 @@ Al terminar cada fase: compilar, correr tests y resumir qué quedó hecho antes 
 | 21 | Contacto sin foto grande, con fachada dibujada elegible por tipo de negocio | El usuario rechazó la foto y el logo repetido; la plataforma no es solo para salsamentarias |
 | 22 | Adornos solo de hojas, apagables | El queso recortado no gustó; las hojas sirven para casi cualquier negocio de comida |
 | 23 | Portada 3200×1508 y franja 3200×1200 | A 1600 px la portada se veía pixelada en pantallas grandes |
+| 24 | Fotos en JPG progresivo con calidad 0,80 | Medido con fotos reales: pesan 19 % menos que con 0,85 y no se distinguen ni ampliadas. WebP pesaría cerca de un tercio menos, pero pide una librería nativa y un JPG aparte para la vista previa de WhatsApp |
+| 25 | Con `S3_BUCKET`, fotos originales en un bucket privado de AWS S3 y disco como copia rápida (2026-12-30) | Lo pidió el usuario al pasar el servidor a AWS. Las direcciones de las fotos no cambian, no hay llaves que guardar y sin la variable todo sigue en disco |
+| 26 | Una sola foto guardada por producto; la miniatura sale de ella (2026-12-30) | Lo pidió el usuario: 449 productos ocupaban 899 archivos. La miniatura ya se podía crear sola, como las demás versiones livianas |
 
 ## 15. Venta en ruta (2026-11-16)
 
@@ -413,7 +417,7 @@ Además del catálogo por WhatsApp y la venta en el local, el negocio sale con u
 
 **Pantallas del panel**: Nuevo pedido (carro, nombre de la tienda con sugerencias, cantidades de lo que hay en el carro, revisar con precio editable, «Enviar el comprobante por WhatsApp» con número opcional, confirmar), Comprobante (enviar por WhatsApp, imprimir), Carros (lista y detalle con vender, agregar productos, tocar un producto para sumar/restar/quitar, empezar ruta nueva, vaciar y las rutas por fecha) y **Rutas** (tablero del día: vendido, pedidos, rutas por carro, lo más vendido y «Ver pedidos»; se cambia de día con ‹ › o el calendario).
 
-**WhatsApp a cualquier número**: el número no se guarda. Con número (10 dígitos; a un celular colombiano se le antepone el 57) abre el chat de ese número; vacío, WhatsApp deja escoger el contacto. Los enlaces de WhatsApp solo llevan texto, así que el comprobante también se manda como **voucher** (imagen PNG creada en el navegador, en varias partes si el pedido es largo): en el celular con el menú de compartir del sistema (exige HTTPS) y en computador copiándolo o descargándolo. Es la opción por defecto; con un número escrito al confirmar se usa el texto. Al confirmar un pedido con la casilla marcada (se recuerda en el teléfono), la pestaña de WhatsApp se abre en el mismo toque para que el navegador no la bloquee; si la bloquea, el comprobante abre la ventana de WhatsApp con el número escrito.
+**WhatsApp a cualquier número**: el número no se guarda. Con número (10 dígitos; a un celular colombiano se le antepone el 57) abre el chat de ese número; vacío, WhatsApp deja escoger el contacto. Los enlaces de WhatsApp solo llevan texto, así que el comprobante también se manda como **voucher** (imagen PNG creada en el navegador, en varias partes si el pedido es largo): con número, un toque copia la imagen y el siguiente abre ese chat para pegarla (en el mismo toque el celular puede cortar la copia); sin número, en el celular sale con el menú de compartir del sistema (exige HTTPS) y en computador se copia o se descarga. Si son varias imágenes se comparten todas escogiendo el contacto, porque en el chat solo se pega una. El voucher es la opción por defecto y el texto queda a un toque. Al confirmar un pedido con la casilla marcada (se recuerda en el teléfono) se abre el comprobante con esa ventana lista y el número puesto. En el celular WhatsApp se abre desde la misma ventana: una nueva queda en blanco al volver en el iPhone.
 
 **Fases**
 1. ✅ Especificación, migración V7, carros con carga, ajuste y descargue.

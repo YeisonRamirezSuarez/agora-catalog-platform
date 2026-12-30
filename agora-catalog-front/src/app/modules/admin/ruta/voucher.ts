@@ -31,8 +31,10 @@ export function paginas<T extends {alto: number}>(bloques: T[], max: number): T[
 
 /** El comprobante como imagen (o varias, si el pedido es largo), para compartir en un chat. */
 export async function voucher(p: Pedido, negocio: Pick<Negocio, 'nombre' | 'logoUrl'>): Promise<File[]> {
-  await Promise.all([`600 60px ${TITULO}`, `400 32px ${TEXTO}`, `600 32px ${TEXTO}`].map(f => document.fonts.load(f)));
-  const logo = negocio.logoUrl ? await imagen(negocio.logoUrl) : null;
+  const [logo] = await Promise.all([
+    negocio.logoUrl ? aTiempo(imagen(negocio.logoUrl)) : null,
+    ...[`600 60px ${TITULO}`, `400 32px ${TEXTO}`, `600 32px ${TEXTO}`].map(f => aTiempo(document.fonts.load(f)))
+  ]);
   const canvas = document.createElement('canvas');
   const c = canvas.getContext('2d')!;
 
@@ -191,6 +193,11 @@ export async function voucher(p: Pedido, negocio: Pick<Negocio, 'nombre' | 'logo
     archivos.push(new File([blob], `comprobante-${String(p.numero).padStart(4, '0')}${parte}.png`, {type: 'image/png'}));
   }
   return archivos;
+}
+
+/** Con mala señal no se espera más de 2 segundos: el voucher sale con las letras del celular, o sin el logo. */
+function aTiempo<T>(carga: Promise<T>): Promise<T | null> {
+  return Promise.race([carga.catch(() => null), new Promise<null>(listo => setTimeout(() => listo(null), 2000))]);
 }
 
 /** El logo, o null si no carga: el voucher sale sin él. */

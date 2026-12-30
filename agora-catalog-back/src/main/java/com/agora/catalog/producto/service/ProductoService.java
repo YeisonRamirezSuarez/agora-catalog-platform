@@ -93,7 +93,6 @@ public class ProductoService {
         }
         repository.delete(empresaId, id); // coleccion_producto se borra en cascada
         storage.borrar(f.imagenUrl());
-        storage.borrar(f.imagenThumbUrl());
     }
 
     /** Sin foto no se activa: en el catálogo saldría solo la inicial del nombre. */
@@ -120,16 +119,13 @@ public class ProductoService {
         }
     }
 
-    /** Foto nueva: grande y miniatura en JPG; la anterior se borra después de guardar la nueva. */
+    /** Foto nueva; la anterior se borra después de guardarla. La miniatura de los listados sale de ella: no se guarda aparte. */
     @Transactional
     public ProductoResponse subirImagen(long empresaId, long id, byte[] archivo) {
         Fila f = fila(empresaId, id);
-        ImagenService.FotoProducto foto = imagenes.producto(archivo);
-        String grande = storage.guardar(empresaId, "productos", foto.grande());
-        String miniatura = storage.guardar(empresaId, "productos", foto.miniatura());
-        repository.setImagen(empresaId, id, grande, miniatura);
+        String foto = storage.guardar(empresaId, "productos", imagenes.producto(archivo));
+        repository.setImagen(empresaId, id, foto, StorageService.liviana(foto, 400));
         storage.borrar(f.imagenUrl());
-        storage.borrar(f.imagenThumbUrl());
         return get(empresaId, id);
     }
 
@@ -139,7 +135,6 @@ public class ProductoService {
         repository.setImagen(empresaId, id, null, null);
         repository.setDisponible(empresaId, id, false); // sin foto queda agotado hasta que suban otra
         storage.borrar(f.imagenUrl());
-        storage.borrar(f.imagenThumbUrl());
         return get(empresaId, id);
     }
 

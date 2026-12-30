@@ -3,9 +3,13 @@ package com.agora.catalog.storage;
 import net.coobird.thumbnailator.Thumbnails;
 import org.springframework.stereotype.Service;
 
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.ImageOutputStream;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -31,19 +35,28 @@ public class ImagenService {
 
     public static final long MAX_BYTES = 5L * 1024 * 1024;
     public static final int MAX_LADO = 8000;
+    /** La que se recorta se abre entera, porque el recorte viene en sus píxeles; el panel la manda de este tamaño como mucho. */
+    private static final int MAX_LADO_ENTERA = 4000;
     private static final Set<String> FORMATOS = Set.of("jpeg", "png", "webp");
-    private static final float CALIDAD = 0.85f;
+    /** Medida con fotos reales de productos: pesa 19 % menos que 0.85 y no se distingue ni al doble de tamaño. */
+    private static final float CALIDAD = 0.80f;
+
+    static {
+        // Con poca memoria libre, Thumbnailator salta píxeles al abrir una foto que mide el doble o más de lo que se le pide.
+        System.setProperty("thumbnailator.conserveMemoryWorkaround", "true");
+    }
 
     /** Rectángulo de recorte en píxeles de la imagen original. */
     public record Recorte(int x, int y, int ancho, int alto) {
     }
 
-    /** Foto de producto: grande (hasta 1200 px) y miniatura (400 px), en JPG. */
-    public record FotoProducto(byte[] grande, byte[] miniatura) {
-    }
-
     /** Valida tamaño, formato y dimensiones, y recién entonces decodifica. */
     public BufferedImage leer(byte[] archivo) {
+        return leer(archivo, MAX_LADO_ENTERA, MAX_LADO_ENTERA);
+    }
+
+    /** Igual, y la entrega con el lado mayor en {@code lado} como mucho: abierta en grande ocuparía varias veces más memoria. */
+    private static BufferedImage leer(byte[] archivo, int maximo, int lado) {
         if (archivo == null || archivo.length == 0) {
             throw new IllegalArgumentException("Elige una foto");
         }
@@ -63,11 +76,13 @@ public class ImagenService {
                 }
                 reader.setInput(in, true, true);
                 int ancho = reader.getWidth(0), alto = reader.getHeight(0);
-                if (ancho > MAX_LADO || alto > MAX_LADO) {
+                if (ancho > maximo || alto > maximo) {
                     throw new IllegalArgumentException("La foto mide " + ancho + " × " + alto
-                            + " px; el máximo es " + MAX_LADO + " px por lado.");
+                            + " px; el máximo es " + maximo + " px por lado.");
                 }
-                return aRgb(reader.read(0));
+                // Thumbnailator gira la foto como lo anota el celular (EXIF); ImageIO dejaría acostada la que se toma de pie.
+                return aRgb(Thumbnails.of(new ByteArrayInputStream(archivo)).imageType(BufferedImage.TYPE_INT_ARGB)
+                        .scale(Math.min(1, (double) lado / Math.max(ancho, alto))).asBufferedImage());
             } finally {
                 reader.dispose();
             }
@@ -76,16 +91,20 @@ public class ImagenService {
         }
     }
 
-    public FotoProducto producto(byte[] archivo) {
-        BufferedImage img = leer(archivo);
-        return new FotoProducto(ajustar(img, 1200), ajustar(img, 400));
+    /**
+     * Foto de un producto o de una colección, en JPG de hasta 1200 px. La abre al doble de eso: así una enorme no llena
+     * la memoria y no se notan los píxeles que se salte.
+     */
+    public byte[] producto(byte[] archivo) {
+        return jpg(ajustar(leer(archivo, MAX_LADO, 2400), 1200));
     }
 
     /**
-     * Recorta y lleva al tamaño exacto. Con {@code puedeSalirse} (el logo alejado para que entre
-     * completo) lo que queda fuera de la imagen se rellena de blanco; si no, el recorte debe quedar dentro.
+     * Recorta y lleva a la medida pedida, o a los píxeles que tenga el recorte si son menos: agrandarlo solo lo haría
+     * más pesado. Con {@code puedeSalirse} (el logo alejado para que entre completo) lo que queda fuera de la imagen
+     * se rellena de blanco; si no, el recorte debe quedar dentro.
      */
-    public byte[] recortar(BufferedImage img, Recorte r, int anchoFinal, int altoFinal, boolean puedeSalirse) {
+    public byte[] recortar(BufferedImage img, Recorte r, int anchoMax, int altoMax, boolean puedeSalirse) {
         if (r.ancho() <= 0 || r.alto() <= 0) {
             throw new IllegalArgumentException("El recorte no es válido");
         }
@@ -96,6 +115,8 @@ public class ImagenService {
         if (r.ancho() > MAX_LADO * 2 || r.alto() > MAX_LADO * 2) {
             throw new IllegalArgumentException("El recorte es demasiado grande");
         }
+        double reduccion = Math.min(1, (double) r.ancho() / anchoMax);
+        int anchoFinal = Math.max(1, (int) Math.round(anchoMax * reduccion)), altoFinal = Math.max(1, (int) Math.round(altoMax * reduccion));
         BufferedImage salida = new BufferedImage(anchoFinal, altoFinal, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = salida.createGraphics();
         try {
@@ -115,33 +136,39 @@ public class ImagenService {
     /** Una foto ya guardada, con el lado mayor en {@code lado}. Es un archivo nuestro: no pasa por {@link #leer}. */
     public byte[] version(byte[] jpgGuardado, int lado) {
         try {
-            return ajustar(ImageIO.read(new ByteArrayInputStream(jpgGuardado)), lado);
+            return jpg(ajustar(ImageIO.read(new ByteArrayInputStream(jpgGuardado)), lado));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    /** Lleva el lado mayor a {@code max} sin agrandar; siempre JPG. */
-    private byte[] ajustar(BufferedImage img, int max) {
+    /** Lleva el lado mayor a {@code max} sin agrandar. */
+    private static BufferedImage ajustar(BufferedImage img, int max) {
+        if (img.getWidth() <= max && img.getHeight() <= max) return img;
         try {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            var b = Thumbnails.of(img);
-            if (img.getWidth() > max || img.getHeight() > max) b.size(max, max); else b.scale(1);
-            b.outputFormat("jpg").outputQuality(CALIDAD).toOutputStream(out);
-            return out.toByteArray();
+            return Thumbnails.of(img).size(max, max).asBufferedImage();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    private byte[] jpg(BufferedImage img) {
-        try {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            Thumbnails.of(img).scale(1).outputFormat("jpg").outputQuality(CALIDAD).toOutputStream(out);
-            return out.toByteArray();
+    /** Como se guardan todas las fotos: JPG progresivo, que pesa menos y con datos lentos se ve completo antes. */
+    public byte[] jpg(BufferedImage img) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        try (ImageOutputStream destino = ImageIO.createImageOutputStream(out)) {
+            ImageWriteParam ajustes = writer.getDefaultWriteParam();
+            ajustes.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            ajustes.setCompressionQuality(CALIDAD);
+            ajustes.setProgressiveMode(ImageWriteParam.MODE_DEFAULT);
+            writer.setOutput(destino);
+            writer.write(null, new IIOImage(img, null, null), ajustes);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        } finally {
+            writer.dispose();
         }
+        return out.toByteArray();
     }
 
     /** JPG no tiene transparencia: un PNG con fondo transparente queda sobre blanco, no sobre negro. */

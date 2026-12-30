@@ -12,7 +12,7 @@ import {ICONO_SELLO, IconoComponent, NombreIcono} from '@app/modules/catalogo/ic
 import {ArcoComponent} from '@app/shared/components/vitrina/arco.component';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
 import {escritorio} from '@app/shared/utils/escritorio';
-import {prepararFoto} from '@app/shared/utils/foto';
+import {prepararFoto, tamanos, version} from '@app/shared/utils/foto';
 import {ADMIN_LINKS, AdminService, Configuracion, contraste, cop, Producto, Fachada, IconoSello, Recorte} from '../admin.service';
 import {RecorteComponent} from './recorte.component';
 
@@ -119,7 +119,7 @@ interface Edicion {
           <ng-template #portada>
             <div class="portada-viva">
               <button type="button" class="tocar" (click)="editar('portada')" aria-label="Cambiar la foto de portada"></button>
-              @if (c.portadaUrl) { <img [src]="c.portadaUrl" alt=""> }
+              @if (c.portadaUrl) { <img [srcset]="tamanos(c.portadaUrl)" sizes="(min-width: 1024px) 80vw, 100vw" [src]="version(c.portadaUrl, 1200)" alt=""> }
               <div class="texto-portada">
                 @if (c.portadaAntetitulo) { <p class="text-sm" [style.color]="c.colorSecundario">{{ c.portadaAntetitulo }}</p> }
                 <p class="whitespace-pre-line font-display font-semibold leading-[1.05] text-white titular-portada">{{ c.portadaTitulo || c.nombre }}
@@ -131,7 +131,7 @@ interface Edicion {
               @if (c.portadaNota) { <p class="nota-portada whitespace-pre-line font-hand">{{ c.portadaNota }}</p> }
               <span class="chapa absolute right-3 top-3">{{ c.portadaUrl ? 'Cambiar portada' : 'Elegir portada' }}</span>
               <button type="button" class="logo-portada" (click)="editar('logo')" aria-label="Cambiar el logo">
-                @if (c.logoUrl) { <img [src]="c.logoUrl" alt=""> } @else { <span [style.background]="c.colorPrimario">Logo</span> }
+                @if (c.logoUrl) { <img [src]="version(c.logoUrl, 200)" alt=""> } @else { <span [style.background]="c.colorPrimario">Logo</span> }
               </button>
             </div>
           </ng-template>
@@ -140,10 +140,10 @@ interface Edicion {
           <ng-template #catalogo>
             <div class="mini" aria-hidden="true">
               <div class="flex items-center gap-2.5 px-4 pt-3.5">
-                @if (c.logoUrl) { <img [src]="c.logoUrl" alt="" class="size-9 rounded-full object-cover"> } @else { <span class="grid size-9 shrink-0 place-items-center rounded-full font-display font-semibold text-white" [style.background]="c.colorPrimario">{{ (c.nombreCorto || c.nombre).charAt(0) }}</span> }
+                @if (c.logoUrl) { <img [src]="version(c.logoUrl, 200)" alt="" class="size-9 rounded-full object-cover"> } @else { <span class="grid size-9 shrink-0 place-items-center rounded-full font-display font-semibold text-white" [style.background]="c.colorPrimario">{{ (c.nombreCorto || c.nombre).charAt(0) }}</span> }
                 <span class="min-w-0 leading-tight"><span class="block truncate font-display font-semibold text-white">{{ c.nombreCorto || c.nombre }}</span><span class="block truncate text-[13px] text-night-muted">{{ c.lema }}</span></span>
               </div>
-              @if (c.portadaUrl) { <img class="fondo" [src]="c.portadaUrl" alt=""> }
+              @if (c.portadaUrl) { <img class="fondo" [src]="version(c.portadaUrl, 1200)" alt=""> }
               <div class="grid gap-2 px-4 pb-4" [class.mt-auto]="c.portadaUrl" [class.pt-5]="!c.portadaUrl">
                 <p class="whitespace-pre-line font-display text-2xl font-semibold leading-[1.08] text-white">{{ c.portadaTitulo || c.nombre }}@if (c.portadaTituloAcento) { <em class="block" [style.color]="c.colorSecundario">{{ c.portadaTituloAcento }}</em> }</p>
                 <span class="w-fit rounded-md px-3 py-1.5 text-sm font-bold text-[#231A0E]" [style.background]="c.colorSecundario">Explorar el catálogo</span>
@@ -180,7 +180,7 @@ interface Edicion {
                       <p class="hint [overflow-wrap:anywhere]">/c/{{ c.slug }}-{{ c.publicHash }}. Si lo cambias, el link viejo sigue funcionando.</p></div>
                   </div>
                   <div class="muestra noche justify-center text-center" aria-hidden="true">
-                    @if (c.logoUrl) { <img [src]="c.logoUrl" alt="" class="mx-auto size-28 rounded-full object-cover"> } @else { <span class="mx-auto grid size-28 place-items-center rounded-full bg-paper font-display text-5xl font-semibold text-ink">{{ (c.nombreCorto || c.nombre).charAt(0) }}</span> }
+                    @if (c.logoUrl) { <img [src]="version(c.logoUrl, 200)" alt="" class="mx-auto size-28 rounded-full object-cover"> } @else { <span class="mx-auto grid size-28 place-items-center rounded-full bg-paper font-display text-5xl font-semibold text-ink">{{ (c.nombreCorto || c.nombre).charAt(0) }}</span> }
                     <p class="mt-6 font-display text-4xl font-semibold leading-tight text-white [overflow-wrap:anywhere]">{{ c.nombreCorto || c.nombre }}</p>
                     @if (c.lema) { <p class="mt-1 text-lg" [style.color]="c.colorSecundario">{{ c.lema }}</p> }
                     @if (c.direccion) { <p class="mt-6 text-night-muted">{{ c.direccion }}</p> }
@@ -394,6 +394,8 @@ export class ConfiguracionComponent implements OnInit {
   readonly iconoSello = ICONO_SELLO;
   readonly escritorio = escritorio();
   readonly cop = cop;
+  readonly version = version;
+  readonly tamanos = tamanos;
   readonly minuto = minuto;
   private readonly propios = signal<Producto[]>([]);
   /** Un producto por foto distinta: con ellos se dibuja el catálogo en chico. */
@@ -540,7 +542,7 @@ export class ConfiguracionComponent implements OnInit {
     if (!elegida) return;
     let f: File;
     try {
-      f = await prepararFoto(elegida);
+      f = await prepararFoto(elegida, this.tipoPendiente === 'logo' ? 1600 : 4000);
     } catch (err) {
       this.error.set((err as Error).message);
       return;

@@ -10,7 +10,7 @@ import {MarcaAguaComponent} from '@app/shared/components/vitrina/marca-agua.comp
 import {filas, relleno} from '@app/shared/components/vitrina/mosaico.component';
 import {PanelShellComponent} from '@app/shared/layouts/panel-shell/panel-shell.component';
 import {escritorio} from '@app/shared/utils/escritorio';
-import {prepararFoto} from '@app/shared/utils/foto';
+import {prepararFoto, version} from '@app/shared/utils/foto';
 import {ADMIN_LINKS, AdminService, Categoria, fotoPorCategoria} from '../admin.service';
 
 /** Categorías: agregar, renombrar, ocultar, ordenar arrastrando y elegir la franja grande del inicio. */
@@ -107,7 +107,7 @@ import {ADMIN_LINKS, AdminService, Categoria, fotoPorCategoria} from '../admin.s
             <input type="checkbox" class="switch" role="switch" [checked]="c.activa" [attr.aria-label]="c.nombre + ' visible en el catálogo'" (change)="visible(c, $event)">
           </label>
           <button type="button" class="franja-chica" (click)="abrirFranja(c)">
-            @if (c.bannerUrl || foto(c); as f) { <img [src]="f" alt=""> }
+            @if (c.bannerUrl ? version(c.bannerUrl, 1200) : foto(c); as f) { <img [src]="f" alt=""> }
             <span class="relative grid gap-0.5 text-left">
               <span class="font-display text-lg font-semibold leading-tight">{{ c.bannerActivo ? (c.bannerTitulo || c.nombre) : c.nombre }}</span>
               <span class="text-sm underline underline-offset-[3px]">{{ c.bannerActivo ? 'Cambiar franja' : 'Poner franja en el inicio' }}</span>
@@ -128,7 +128,7 @@ import {ADMIN_LINKS, AdminService, Categoria, fotoPorCategoria} from '../admin.s
               @if (otraConFranja(c); as otra) { <p class="text-sm text-muted">Reemplaza a la de «{{ otra }}»: solo una categoría tiene franja.</p> }
             </div>
             <label class="franja-viva">
-              @if (previaFranja() || c.bannerUrl) { <img [src]="previaFranja() || c.bannerUrl" alt=""> }
+              @if (previaFranja() || c.bannerUrl; as f) { <img [src]="version(f, 1200)" alt=""> }
               <span class="texto-franja">
                 <span class="whitespace-pre-line font-display text-2xl font-semibold leading-tight sm:text-4xl">{{ datos.titulo }}</span>
                 <span class="max-w-[30ch] text-sm sm:text-base">{{ datos.frase }}</span>
@@ -162,6 +162,7 @@ export class CategoriasComponent implements OnInit {
   readonly escritorio = escritorio();
   readonly relleno = relleno;
   readonly filas = filas;
+  readonly version = version;
 
   readonly empresa = computed(() => this.auth.usuario()?.empresaNombre ?? 'Panel del negocio');
   readonly categorias = signal<Categoria[]>([]);
@@ -280,7 +281,7 @@ export class CategoriasComponent implements OnInit {
     if (!elegida) return;
     let f: File;
     try {
-      f = await prepararFoto(elegida);
+      f = await prepararFoto(elegida, 4000);
     } catch (err) {
       this.errorFranja.set((err as Error).message);
       return;

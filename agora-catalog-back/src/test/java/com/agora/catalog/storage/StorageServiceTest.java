@@ -24,7 +24,7 @@ class StorageServiceTest {
 
     @BeforeEach
     void crear() {
-        storage = new StorageService(raiz.toString(), new ImagenService());
+        storage = new StorageService(raiz.toString(), "", new ImagenService());
     }
 
     @Test

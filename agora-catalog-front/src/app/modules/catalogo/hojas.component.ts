@@ -31,7 +31,7 @@ import {CantidadComponent, EnPedidoComponent, EtiquetaComponent, FotoComponent, 
                 <div class="sheet-scroll">
                   <div class="ps-ph">
                     <span class="pc-badge"><cat-etiqueta [p]="elegido()!" /></span>
-                    <cat-foto clase="sheet-ph" [src]="p.imagenUrl ?? p.imagenThumbUrl" />
+                    <cat-foto clase="sheet-ph" [src]="p.imagenUrl" [previa]="p.imagenThumbUrl" />
                   </div>
                   <div class="ps-body">
                     <h2>{{ p.nombre }}</h2>

@@ -75,6 +75,10 @@ settings:
   # Respaldarla junto con la base: sin ella las fotos se pierden.
   storage-path: ${STORAGE_PATH:./uploads}
 
+  # Bucket de AWS S3 donde viven las fotos originales. Vacío: solo en storage-path. Con valor, storage-path es una copia
+  # rápida que se puede perder. La región y el permiso salen del servidor (rol de la máquina en AWS), sin llaves.
+  s3-bucket: ${S3_BUCKET:}
+
   # Usuario SUPER_ADMIN que se crea al arrancar si su correo no existe (SuperAdminBootstrap).
   # Sin correo o sin contraseña no se crea nada. Se le pide cambiar la contraseña al entrar.
   superadmin:

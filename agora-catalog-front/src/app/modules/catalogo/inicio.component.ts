@@ -2,8 +2,9 @@ import {afterRenderEffect, Component, computed, ElementRef, inject, input, viewC
 import {DomSanitizer} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
 
+import {tamanos, version} from '@app/shared/utils/foto';
 import {CatalogoStore} from './catalogo.store';
-import {lineas, MSG_GENERAL, phone, porRelevancia, resumenDomicilio, resumenHorario, tamanos, version, waHref} from './catalogo.util';
+import {lineas, MSG_GENERAL, phone, porRelevancia, resumenDomicilio, resumenHorario, waHref} from './catalogo.util';
 import {fachadaSvg, FLECHA_NOTA, OLA, selloSvg} from './fachadas';
 import {ICONO_SELLO, IconoComponent} from './icono.component';
 import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.component';

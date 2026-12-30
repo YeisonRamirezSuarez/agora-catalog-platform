@@ -141,7 +141,7 @@ public class PaginaPublicaService {
         }
         // Los datos y la foto que se ve primero (el producto compartido o la portada) se piden junto con el JavaScript, no
         // después de que arranque Angular. Van con la misma URL y los mismos tamaños que pide el front (tamanos() en
-        // catalogo.util.ts); si no, se bajarían dos veces.
+        // foto.ts); si no, se bajarían dos veces.
         og.append("<link rel=\"preload\" as=\"fetch\" crossorigin href=\"/api/public/catalogos/").append(n.publicHash()).append("\">\n");
         if (fotoProducto != null) {
             og.append("<link rel=\"preload\" as=\"image\" href=\"").append(esc(fotoProducto)).append("\">\n");

@@ -78,7 +78,7 @@ public class ColeccionService {
     @Transactional
     public ColeccionResponse subirImagen(long empresaId, long id, byte[] archivo) {
         ColeccionResponse c = get(empresaId, id);
-        String url = storage.guardar(empresaId, "colecciones", imagenes.producto(archivo).grande());
+        String url = storage.guardar(empresaId, "colecciones", imagenes.producto(archivo));
         repository.setImagen(empresaId, id, url);
         storage.borrar(c.imagenUrl());
         return get(empresaId, id);
