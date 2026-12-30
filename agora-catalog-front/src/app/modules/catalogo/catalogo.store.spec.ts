@@ -5,7 +5,7 @@ import {vi} from 'vitest';
 import {commonTestProviders} from 'src/testing/test-providers';
 import {CatalogoPublico, Producto} from './catalogo.models';
 import {CatalogoStore} from './catalogo.store';
-import {conPresentacion} from './catalogo.util';
+import {conPresentacion, FILTROS_VACIOS} from './catalogo.util';
 
 describe('CatalogoStore.registrar', () => {
   let store: CatalogoStore;
@@ -128,6 +128,20 @@ describe('CatalogoStore: pastillas y tandas de la página de catálogo', () => {
     expect(store.visibles().length).toBe(20);
     store.ver('todo');
     expect(store.visibles().length).toBe(24);
+  });
+
+  it('un link viejo no filtra por categorías, colecciones ni favoritos que ya no están', () => {
+    const f = store.validos({...FILTROS_VACIOS, cats: [1, 99], col: 7, favs: true});
+    expect([f.cats, f.col, f.favs]).toEqual([[1], 0, false]);
+    store.toggleFavorito(3);
+    expect(store.validos({...FILTROS_VACIOS, favs: true}).favs).toBe(true);
+  });
+
+  it('un valor dañado en el navegador no impide abrir el catálogo', () => {
+    localStorage.setItem('ec-favoritos-h1', '{"3":true}');
+    localStorage.setItem('ec-pedido-h1', '"texto"');
+    store['leerNavegador']();
+    expect([store.favoritos().size, store.lineas().length]).toEqual([0, 0]);
   });
 });
 

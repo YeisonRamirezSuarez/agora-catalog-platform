@@ -75,6 +75,11 @@ describe('catalogo.util', () => {
     expect(leerFiltros({orden: 'raro'}).orden).toBe('rel');
   });
 
+  it('un link editado a mano no deja precios negativos, con decimales ni infinitos', () => {
+    expect(leerFiltros({min: '-5000', max: '1e999'})).toMatchObject({min: 0, max: 0});
+    expect(leerFiltros({min: 'abc', max: '12500.6'})).toMatchObject({min: 0, max: 12501});
+  });
+
   it('arma tramos de precio por tercios del catálogo, con cortes redondos', () => {
     // Tercios: 5.200 queda en 5.000 y 11.000 en 10.000.
     expect(tramosDePrecio([220000, 150, 900, 2000, 4200, 5200, 6100, 7500, 9000, 11000, 13800, 30000]))

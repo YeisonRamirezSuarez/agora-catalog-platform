@@ -1,18 +1,18 @@
-import {afterNextRender, Component, computed, ElementRef, inject, Injector, input, signal} from '@angular/core';
+import {afterNextRender, Component, computed, ElementRef, inject, Injector, input, linkedSignal, signal} from '@angular/core';
 
 import {Producto} from './catalogo.models';
 import {CatalogoStore} from './catalogo.store';
 import {claveDe, cop, msgProducto, UNIDADES} from './catalogo.util';
 import {IconoComponent} from './icono.component';
 
-/** Foto del producto, o el ícono de foto si todavía no tiene. */
+/** Foto del producto, o el ícono de foto si todavía no tiene o no cargó (sin señal, foto borrada). */
 @Component({
   selector: 'cat-foto',
   imports: [IconoComponent],
   host: {'[class]': '"ph " + clase()'},
   template: `
-    @if (src()) {
-      <img [src]="src()" alt="" loading="lazy" decoding="async">
+    @if (src() && !fallo()) {
+      <img [src]="src()" alt="" loading="lazy" decoding="async" (error)="fallo.set(true)">
     } @else {
       <span class="ph-none"><svg catIcono="photo"></svg></span>
     }
@@ -21,6 +21,24 @@ import {IconoComponent} from './icono.component';
 export class FotoComponent {
   readonly src = input<string | null>(null);
   readonly clase = input('');
+  readonly fallo = linkedSignal({source: this.src, computation: () => false});
+}
+
+/** Catálogo todavía sin productos (un negocio que recién empieza): el visitante igual puede escribir o pasar. */
+@Component({
+  selector: 'cat-vacio',
+  imports: [IconoComponent],
+  host: {class: 'no-hits'},
+  template: `
+    <b>Estamos preparando el catálogo</b>
+    <span>{{ store.hayWhatsapp() ? 'Escríbenos por WhatsApp y te contamos qué hay hoy.' : 'Pasa por el local y te contamos qué hay hoy.' }}</span>
+    @if (store.hayWhatsapp()) {
+      <button type="button" class="btn" (click)="store.escribir('Hola, vi su catálogo. ¿Qué productos tienen hoy?')"><svg catIcono="wa"></svg>Escribir por WhatsApp</button>
+    }
+  `
+})
+export class VacioComponent {
+  readonly store = inject(CatalogoStore);
 }
 
 /** Precio con unidad y precio anterior tachado; sin precios visibles, "Pregunta el precio". */

@@ -1,6 +1,18 @@
-import {expect, test} from '@playwright/test';
+import {expect, Page, test} from '@playwright/test';
 
+import type {CatalogoPublico} from '../src/app/modules/catalogo/catalogo.models';
 import {CATALOGO, HASH, sinDesbordeHorizontal, sinWhatsapp} from './ayudas';
+
+/** La respuesta del catálogo de Javier, para cambiarle datos en la prueba (un negocio nuevo, la API caída...). */
+const API = (u: URL) => u.pathname === `/api/public/catalogos/${HASH}`;
+
+/** Responde el catálogo real con algunos datos cambiados. */
+async function conCatalogo(page: Page, cambiar: (c: CatalogoPublico) => CatalogoPublico): Promise<void> {
+  await page.route(API, async route => {
+    const respuesta = await route.fetch();
+    await route.fulfill({response: respuesta, json: cambiar(await respuesta.json())});
+  });
+}
 
 /** El catálogo público como lo usa un cliente. */
 test.describe('catálogo público', () => {
@@ -96,5 +108,70 @@ test.describe('catálogo público', () => {
     await expect(page.locator('.cat-root .store')).toBeVisible();
     await page.waitForTimeout(500);
     expect(visitas).toHaveLength(1);
+  });
+
+  test('un negocio que recién empieza, sin productos, invita a escribir en vez de mostrar estantes vacíos', async ({page}) => {
+    await conCatalogo(page, c => ({...c, productos: [], categorias: [], colecciones: [], franja: null}));
+    await page.goto(CATALOGO);
+    await expect(page.getByText('Estamos preparando el catálogo')).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Nuestros favoritos'})).toHaveCount(0);
+    await expect(page.getByRole('link', {name: 'Explorar el catálogo'})).toHaveCount(0);
+    await page.goto(CATALOGO + '/catalogo');
+    await expect(page.getByText('Estamos preparando el catálogo')).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Quitar filtros'})).toHaveCount(0);
+    await expect(page.getByRole('search')).toHaveCount(0);
+    // Javier tiene dos números: primero se elige a cuál escribir.
+    await page.getByRole('button', {name: 'Escribir por WhatsApp'}).click();
+    await expect(page.getByRole('dialog', {name: 'Elegir número de WhatsApp'})).toBeVisible();
+  });
+
+  test('si el catálogo no responde lo dice y se puede reintentar', async ({page}) => {
+    await page.route(API, r => r.fulfill({status: 503}));
+    await page.goto(CATALOGO);
+    await expect(page.getByRole('heading', {name: 'No pudimos cargar el catálogo'})).toBeVisible();
+    await expect(page.getByText('El catálogo no respondió')).toBeVisible();
+    await page.unroute(API);
+    await page.getByRole('button', {name: 'Intentar de nuevo'}).click();
+    await expect(page.locator('.cat-root .store')).toBeVisible();
+  });
+
+  test('sin conexión lo dice y el catálogo carga solo cuando vuelve la señal', async ({page}) => {
+    await page.route(API, r => r.abort('internetdisconnected'));
+    await page.goto(CATALOGO);
+    await expect(page.getByText('Revisa tu conexión a internet')).toBeVisible();
+    await page.unroute(API);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(page.locator('.cat-root .store')).toBeVisible();
+  });
+
+  test('un link viejo, con una categoría o un producto que ya no están, igual muestra el catálogo', async ({page}) => {
+    await page.goto(`${CATALOGO}/catalogo?cat=999999&p=999999`);
+    await expect(page.locator('#toast')).toContainText('Ese producto no está disponible por ahora');
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Quitar filtros'})).toHaveCount(0);
+  });
+
+  test('Mi pedido: sin dirección lo dice junto al campo, y un doble toque abre WhatsApp una sola vez', async ({page}) => {
+    await conCatalogo(page, c => ({...c, negocio: {...c.negocio, domicilioActivo: true, domicilioMinimo: null}}));
+    await page.goto(CATALOGO + '/catalogo');
+    await page.locator('.add').first().click();
+    await page.locator('.cart-btn').click();
+    const enviar = page.getByRole('button', {name: 'Enviar pedido por WhatsApp'});
+    await enviar.click();
+    const direccion = page.getByRole('textbox', {name: 'Dirección para el domicilio'});
+    const error = page.getByText('Escribe la dirección para el domicilio.');
+    await expect(direccion).toBeFocused();
+    await expect(direccion).toHaveAttribute('aria-invalid', 'true');
+    await expect(error).toBeVisible();
+    await expect(page.locator('#toast'), 'el aviso de «Agregaste…» no tapa el error').not.toHaveClass(/show/);
+    await direccion.fill('Calle 10 # 5-20');
+    await expect(error).toHaveCount(0);
+
+    const pestanas: Page[] = [];
+    page.context().on('page', p => pestanas.push(p));
+    await enviar.dblclick();
+    await expect.poll(() => pestanas.length).toBe(1);
+    await page.waitForTimeout(800);
+    expect(pestanas, 'WhatsApp se abrió más de una vez').toHaveLength(1);
   });
 });

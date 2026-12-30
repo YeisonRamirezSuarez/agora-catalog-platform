@@ -6,31 +6,33 @@ import {CatalogoStore} from './catalogo.store';
 import {lineas, MSG_GENERAL, phone, porRelevancia, resumenDomicilio, resumenHorario, waHref} from './catalogo.util';
 import {fachadaSvg, FLECHA_NOTA, OLA, selloSvg} from './fachadas';
 import {ICONO_SELLO, IconoComponent} from './icono.component';
-import {FotoComponent, TarjetaComponent} from './piezas.component';
+import {FotoComponent, TarjetaComponent, VacioComponent} from './piezas.component';
 
 /** Inicio del catálogo: portada, sellos, categorías, favoritos (precios antes que planes), planes, franja y contacto. */
 @Component({
   selector: 'cat-inicio',
-  imports: [RouterLink, IconoComponent, FotoComponent, TarjetaComponent],
+  imports: [RouterLink, IconoComponent, FotoComponent, TarjetaComponent, VacioComponent],
   host: {style: 'display:contents'},
   template: `
     @let n = store.negocio();
     <section class="hero" aria-labelledby="hero-h">
       @if (n.portadaUrl) { <img [src]="n.portadaUrl" alt="" fetchpriority="high"> }
       @if (n.portadaAntetitulo) { <p class="eyebrow">{{ n.portadaAntetitulo }}</p> }
-      <h1 id="hero-h">
+      <h1 id="hero-h" [class.largo]="!n.portadaTitulo && n.nombre.length > 40">
         @for (l of lineas(n.portadaTitulo || n.nombre); track $index) { @if (!$first) {<br>}{{ l }} }
         @if (n.portadaTituloAcento) {
           <em>@for (l of lineas(n.portadaTituloAcento); track $index) { @if (!$first) {<br>}{{ l }} }</em>
         }
       </h1>
       @if (n.portadaSubtitulo) { <p class="hero-sub">{{ n.portadaSubtitulo }}</p> }
-      <form class="hero-find" role="search" (submit)="buscar($event, hq.value)">
-        <label class="sr" for="hq">Buscar productos</label>
-        <input #hq id="hq" name="q" type="search" [placeholder]="store.pistaBusqueda()" enterkeyhint="search" autocomplete="off">
-        <button aria-label="Buscar"><svg catIcono="search"></svg></button>
-      </form>
-      <a class="hero-cta" [routerLink]="[store.base(), 'catalogo']">Explorar el catálogo<svg catIcono="arrow"></svg></a>
+      @if (store.productos().length) {
+        <form class="hero-find" role="search" (submit)="buscar($event, hq.value)">
+          <label class="sr" for="hq">Buscar productos</label>
+          <input #hq id="hq" name="q" type="search" [placeholder]="store.pistaBusqueda()" enterkeyhint="search" autocomplete="off">
+          <button aria-label="Buscar"><svg catIcono="search"></svg></button>
+        </form>
+        <a class="hero-cta" [routerLink]="[store.base(), 'catalogo']">Explorar el catálogo<svg catIcono="arrow"></svg></a>
+      }
       @if (n.portadaNota) {
         <p class="hero-note" aria-hidden="true">@for (l of lineas(n.portadaNota); track $index) { @if (!$first) {<br>}{{ l }} }<span [innerHTML]="svg(flechaNota)"></span></p>
       }
@@ -60,30 +62,34 @@ import {FotoComponent, TarjetaComponent} from './piezas.component';
         }
       </nav>
 
-      <section class="favs" aria-labelledby="fv-h">
-        <div class="favs-head">
-          <h2 class="script" id="fv-h">Nuestros favoritos</h2>
-          <div class="favs-act">
-            <a class="see-all" [routerLink]="[store.base(), 'catalogo']"><span class="sa-c">Ver todos</span><span class="sa-pc">Ver todo el catálogo</span><svg catIcono="arrow"></svg></a>
-            <button type="button" class="rail-btn" aria-label="Productos anteriores" (click)="desplazar(-1)"><svg catIcono="back"></svg></button>
-            <button type="button" class="rail-btn" aria-label="Más productos" (click)="desplazar(1)"><svg catIcono="chev"></svg></button>
+      @if (store.productos().length) {
+        <section class="favs" aria-labelledby="fv-h">
+          <div class="favs-head">
+            <h2 class="script" id="fv-h">Nuestros favoritos</h2>
+            <div class="favs-act">
+              <a class="see-all" [routerLink]="[store.base(), 'catalogo']"><span class="sa-c">Ver todos</span><span class="sa-pc">Ver todo el catálogo</span><svg catIcono="arrow"></svg></a>
+              <button type="button" class="rail-btn" aria-label="Productos anteriores" (click)="desplazar(-1)"><svg catIcono="back"></svg></button>
+              <button type="button" class="rail-btn" aria-label="Más productos" (click)="desplazar(1)"><svg catIcono="chev"></svg></button>
+            </div>
           </div>
-        </div>
-        <div class="prow" #fila>
-          @for (p of favoritos(); track p.id) { <cat-tarjeta [p]="p" [masVendido]="false" /> }
-        </div>
-        @if (store.categorias().length) {
-          <nav class="favs-cats" aria-labelledby="fc-h">
-            <h3 id="fc-h">Compra por categoría</h3>
-            @for (c of store.categorias().slice(0, 7); track c.id) {
-              <a class="cat-chip" [routerLink]="[store.base(), 'catalogo']" [queryParams]="{cat: c.id}">{{ c.nombre }} <small>{{ store.conteo().get(c.id) ?? 0 }}</small></a>
-            }
-            @if (store.categorias().length > 7) {
-              <a class="see-all" [routerLink]="[store.base(), 'catalogo']">Todas las categorías<svg catIcono="arrow"></svg></a>
-            }
-          </nav>
-        }
-      </section>
+          <div class="prow" #fila>
+            @for (p of favoritos(); track p.id) { <cat-tarjeta [p]="p" [masVendido]="false" /> }
+          </div>
+          @if (store.categorias().length) {
+            <nav class="favs-cats" aria-labelledby="fc-h">
+              <h3 id="fc-h">Compra por categoría</h3>
+              @for (c of store.categorias().slice(0, 7); track c.id) {
+                <a class="cat-chip" [routerLink]="[store.base(), 'catalogo']" [queryParams]="{cat: c.id}">{{ c.nombre }} <small>{{ store.conteo().get(c.id) ?? 0 }}</small></a>
+              }
+              @if (store.categorias().length > 7) {
+                <a class="see-all" [routerLink]="[store.base(), 'catalogo']">Todas las categorías<svg catIcono="arrow"></svg></a>
+              }
+            </nav>
+          }
+        </section>
+      } @else {
+        <cat-vacio />
+      }
 
       @if (planes().length) {
         <section class="planes" aria-labelledby="pl-h">
@@ -133,7 +139,7 @@ import {FotoComponent, TarjetaComponent} from './piezas.component';
       <div class="v-in">
         @if (n.fachada) { <span [innerHTML]="fachada()"></span> }
         @if (n.visitaNota) { <p class="visit-note" aria-hidden="true">@for (l of lineas(n.visitaNota); track $index) { @if (!$first) {<br>}{{ l }} }</p> }
-        <h2 id="vs-h">Nos vemos en <em>{{ n.nombreCorto || n.nombre }}.</em></h2>
+        <h2 id="vs-h" [class.largo]="nombreVisita().length > 40">Nos vemos en <em>{{ nombreVisita() }}</em></h2>
         <p class="v-sub">{{ store.hayWhatsapp() ? 'Escríbenos por WhatsApp para pedir o preguntar, o pasa por el local.' : 'Pasa por el local; te atendemos con gusto.' }}</p>
         @if (store.hayWhatsapp()) {
           <div class="v-was">
@@ -201,12 +207,12 @@ export class InicioComponent {
   readonly sello = computed(() => {
     const n = this.store.negocio();
     const letra = (n.nombreCorto || n.nombre).trim().split(/\s+/).pop()![0].toUpperCase();
-    return this.svg(selloSvg(n.portadaSelloTexto || n.nombre, letra));
+    return this.svg(selloSvg(n.portadaSelloTexto || (n.nombre.length > 30 && n.nombreCorto) || n.nombre, letra));
   });
 
   readonly fachada = computed(() => {
     const n = this.store.negocio();
-    return n.fachada ? this.svg(fachadaSvg(n.fachada, n.nombre)) : '';
+    return n.fachada ? this.svg(fachadaSvg(n.fachada, n.nombre.length > 24 && n.nombreCorto ? n.nombreCorto : n.nombre)) : '';
   });
 
   /** Círculos de categorías (celular): las 8 primeras del orden del panel, cada una con la foto de un producto suyo. */
@@ -216,6 +222,12 @@ export class InicioComponent {
   }));
 
   readonly planes = computed(() => this.store.data()!.colecciones);
+
+  /** «Nos vemos en Javier.»: sin punto doble si el nombre ya termina en uno («… S.A.S.»). */
+  readonly nombreVisita = computed(() => {
+    const n = this.store.negocio(), t = n.nombreCorto || n.nombre;
+    return /[.!?…]$/.test(t) ? t : `${t}.`;
+  });
 
   readonly favoritos = computed(() => porRelevancia(this.store.productos()).slice(0, 12));
 

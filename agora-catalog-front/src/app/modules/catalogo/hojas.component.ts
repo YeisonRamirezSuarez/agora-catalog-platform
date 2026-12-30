@@ -1,4 +1,4 @@
-import {afterRenderEffect, Component, computed, effect, ElementRef, inject, signal, viewChild} from '@angular/core';
+import {afterRenderEffect, Component, computed, effect, ElementRef, inject, linkedSignal, signal, viewChild} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
 import {CatalogoStore} from './catalogo.store';
@@ -117,7 +117,9 @@ import {CantidadComponent, EnPedidoComponent, EtiquetaComponent, FotoComponent, 
                         @if (!store.negocio().domicilioActivo) {
                           <label>Dirección, o «paso a recoger» (opcional)<input class="input" name="entrega" autocomplete="street-address" placeholder="Calle, número y barrio"></label>
                         } @else if (modo() === 'domicilio') {
-                          <label>Dirección para el domicilio<input #direccion class="input" name="entrega" autocomplete="street-address" placeholder="Calle, número y barrio" required></label>
+                          <label>Dirección para el domicilio<input #direccion class="input" name="entrega" autocomplete="street-address" placeholder="Calle, número y barrio" required
+                                 [attr.aria-invalid]="faltaDireccion() || null" [attr.aria-describedby]="faltaDireccion() ? 'o-dir-err' : null" (input)="faltaDireccion.set(false)"></label>
+                          @if (faltaDireccion()) { <p class="o-err" id="o-dir-err">Escribe la dirección para el domicilio.</p> }
                         }
                       </div>
                     </form>
@@ -243,6 +245,10 @@ export class HojasComponent {
     return this.domicilio() && n.domicilioCosto && n.domicilioGratisDesde && total < n.domicilioGratisDesde
       ? n.domicilioGratisDesde - total : 0;
   });
+  /** Se intentó enviar sin dirección: el aviso va junto al campo y se va al escribir o al cerrar la hoja. */
+  readonly faltaDireccion = linkedSignal({source: this.store.hoja, computation: () => false});
+  /** Cuándo se envió el último pedido: un doble toque no abre WhatsApp dos veces ni cuenta dos pedidos. */
+  private enviado = 0;
   private anterior: HTMLElement | null = null;
   private abierta = false;
 
@@ -344,10 +350,13 @@ export class HojasComponent {
     const datos = new FormData(e.target as HTMLFormElement);
     const nombre = String(datos.get('nombre') ?? '').trim(), entrega = String(datos.get('entrega') ?? '').trim();
     if (this.domicilio() && !entrega) {
+      this.faltaDireccion.set(true);
+      this.store.callar(); // El aviso de «Agregaste…» tapaba el error de la dirección.
       this.direccion()?.nativeElement.focus();
-      this.store.avisar('Escribe la dirección para el domicilio');
       return;
     }
+    if (Date.now() - this.enviado < 3000) return;
+    this.enviado = Date.now();
     const msg = mensajePedido(this.store.lineas(), this.store.precios(), {
       nombre, envio: this.envio(),
       entrega: !this.store.negocio().domicilioActivo ? entrega : this.domicilio() ? `domicilio a ${entrega}` : 'recojo en la tienda'

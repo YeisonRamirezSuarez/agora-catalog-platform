@@ -4,7 +4,7 @@ import {ActivatedRoute, RouterLink} from '@angular/router';
 import {CatalogoStore} from './catalogo.store';
 import {categoriasVisibles, leerFiltros, lineas, ORDENES, plural, textoPrecio} from './catalogo.util';
 import {IconoComponent} from './icono.component';
-import {TarjetaComponent} from './piezas.component';
+import {TarjetaComponent, VacioComponent} from './piezas.component';
 
 /**
  * Grupos de filtros: en computador van en la columna de la izquierda (10 categorías); en celular, en la hoja
@@ -89,7 +89,7 @@ export class FiltrosComponent {
 /** Página de catálogo: búsqueda, filtros, orden y vista; todo vive en la URL para compartir una búsqueda. */
 @Component({
   selector: 'cat-catalogo',
-  imports: [RouterLink, IconoComponent, TarjetaComponent, FiltrosComponent],
+  imports: [RouterLink, IconoComponent, TarjetaComponent, VacioComponent, FiltrosComponent],
   host: {style: 'display:contents'},
   template: `
     @let n = store.negocio();
@@ -110,85 +110,89 @@ export class FiltrosComponent {
       <nav class="crumbs" aria-label="Ruta">
         <a [routerLink]="store.base()"><svg catIcono="back"></svg>Inicio</a><span aria-hidden="true">/</span><span aria-current="page">Catálogo</span>
       </nav>
-      <div class="cat-tools">
-        <form class="c-search" role="search" (submit)="$event.preventDefault(); buscador.blur()">
-          <svg catIcono="search"></svg>
-          <label class="sr" for="cq">Buscar productos</label>
-          <input #buscador id="cq" type="search" [value]="f.q" [placeholder]="store.pistaBusqueda()" autocomplete="off" enterkeyhint="search"
-                 (input)="store.filtrar({q: $any($event.target).value.trim()})">
-          <button aria-label="Buscar"><svg catIcono="search"></svg></button>
-        </form>
-        <button type="button" class="btn filters-btn" (click)="store.hoja.set({tipo: 'filtros'})">
-          <svg catIcono="filter"></svg>Filtrar<span>{{ store.activos() ? ' (' + store.activos() + ')' : '' }}</span>
-        </button>
-        <select class="c-select" aria-label="Ordenar" (change)="store.filtrar({orden: $any($event.target).value})">
-          @for (o of ordenes; track o.valor) { <option [value]="o.valor" [selected]="o.valor === f.orden">{{ o.texto }}</option> }
-        </select>
-        <div class="view-tog" role="group" aria-label="Vista">
-          <button type="button" aria-label="Cuadrícula" [attr.aria-pressed]="!f.lista" (click)="store.filtrar({lista: false})"><svg catIcono="grid"></svg></button>
-          <button type="button" aria-label="Lista" [attr.aria-pressed]="f.lista" (click)="store.filtrar({lista: true})"><svg catIcono="list"></svg></button>
-        </div>
-      </div>
-      <div #pastillas class="cat-chips" role="group" aria-label="Ver por categoría">
-        <button type="button" class="cat-chip" [attr.aria-pressed]="todo()" (click)="store.ver('todo')">Todo <small>{{ store.productos().length }}</small></button>
-        @if (store.favoritos().size) {
-          <button type="button" class="cat-chip" [attr.aria-pressed]="f.favs" (click)="store.ver('favs')"><svg catIcono="heart"></svg>Mis favoritos <small>{{ store.favoritos().size }}</small></button>
-        }
-        @for (c of store.categorias(); track c.id) {
-          <button type="button" class="cat-chip" [attr.aria-pressed]="f.cats.includes(c.id)" (click)="store.ver(c.id)">{{ c.nombre }} <small>{{ store.conteo().get(c.id) }}</small></button>
-        }
-      </div>
-      <div class="cat-layout">
-        <aside class="filters" aria-label="Filtros">
-          <div class="f-card"><cat-filtros [cuantas]="10" /></div>
-          @if (store.hayWhatsapp()) {
-            <div class="help-card">
-              <h3>¿No encuentras algo en específico?</h3>
-              <p>Escríbenos por WhatsApp y te ayudamos.</p>
-              <a class="btn" [href]="store.hrefWhatsapp(msgBusco)" target="_blank" rel="noopener" (click)="elegirNumero($event, msgBusco)"><svg catIcono="wa"></svg>Hablar por WhatsApp</a>
-            </div>
-          }
-        </aside>
-        <div>
-          <div class="res-head">
-            <p id="rcount" aria-live="polite">{{ plural(store.resultados().length, 'producto') }}</p>
-            <button type="button" class="orden-btn" (click)="store.hoja.set({tipo: 'filtros'})">Orden: <b>{{ ordenActual() }}</b></button>
-            <div class="active-f">
-              @for (c of chips(); track c.k) {
-                <button type="button" class="fchip" [attr.aria-label]="'Quitar el filtro ' + c.texto" (click)="quitar(c.k)">{{ c.texto }}<svg catIcono="x"></svg></button>
-              }
-            </div>
+      @if (store.productos().length) {
+        <div class="cat-tools">
+          <form class="c-search" role="search" (submit)="$event.preventDefault(); buscador.blur()">
+            <svg catIcono="search"></svg>
+            <label class="sr" for="cq">Buscar productos</label>
+            <input #buscador id="cq" type="search" [value]="f.q" [placeholder]="store.pistaBusqueda()" autocomplete="off" enterkeyhint="search"
+                   (input)="store.filtrar({q: $any($event.target).value.trim()})">
+            <button aria-label="Buscar"><svg catIcono="search"></svg></button>
+          </form>
+          <button type="button" class="btn filters-btn" (click)="store.hoja.set({tipo: 'filtros'})">
+            <svg catIcono="filter"></svg>Filtrar<span>{{ store.activos() ? ' (' + store.activos() + ')' : '' }}</span>
+          </button>
+          <select class="c-select" aria-label="Ordenar" (change)="store.filtrar({orden: $any($event.target).value})">
+            @for (o of ordenes; track o.valor) { <option [value]="o.valor" [selected]="o.valor === f.orden">{{ o.texto }}</option> }
+          </select>
+          <div class="view-tog" role="group" aria-label="Vista">
+            <button type="button" aria-label="Cuadrícula" [attr.aria-pressed]="!f.lista" (click)="store.filtrar({lista: false})"><svg catIcono="grid"></svg></button>
+            <button type="button" aria-label="Lista" [attr.aria-pressed]="f.lista" (click)="store.filtrar({lista: true})"><svg catIcono="list"></svg></button>
           </div>
-          <div #grilla [class]="'grid' + (f.lista ? ' as-list' : '')">
-            @for (p of store.visibles(); track p.id) { <cat-tarjeta [p]="p" /> }
-            @if (store.resultados().length) {
-              @if (mostrarPasos()) {
-                <aside class="how" [class.wide]="libres() > 1" [style.grid-column]="'span ' + (libres() || 1)" aria-label="Cómo pedir">
-                  <h3>Pide en tres pasos</h3>
-                  <ol>
-                    <li>Elige tus productos y cuántos quieres.</li>
-                    <li>Revisa la lista en «Mi pedido».</li>
-                    <li>Envíala por WhatsApp: {{ n.nombreCorto || n.nombre }} te confirma total y domicilio.</li>
-                  </ol>
-                  <button type="button" class="btn how-btn" (click)="store.hoja.set({tipo: 'pedido'})"><svg catIcono="cart"></svg>Ver mi pedido</button>
-                </aside>
+        </div>
+        <div #pastillas class="cat-chips" role="group" aria-label="Ver por categoría">
+          <button type="button" class="cat-chip" [attr.aria-pressed]="todo()" (click)="store.ver('todo')">Todo <small>{{ store.productos().length }}</small></button>
+          @if (store.favoritos().size) {
+            <button type="button" class="cat-chip" [attr.aria-pressed]="f.favs" (click)="store.ver('favs')"><svg catIcono="heart"></svg>Mis favoritos <small>{{ store.favoritos().size }}</small></button>
+          }
+          @for (c of store.categorias(); track c.id) {
+            <button type="button" class="cat-chip" [attr.aria-pressed]="f.cats.includes(c.id)" (click)="store.ver(c.id)">{{ c.nombre }} <small>{{ store.conteo().get(c.id) }}</small></button>
+          }
+        </div>
+        <div class="cat-layout">
+          <aside class="filters" aria-label="Filtros">
+            <div class="f-card"><cat-filtros [cuantas]="10" /></div>
+            @if (store.hayWhatsapp()) {
+              <div class="help-card">
+                <h3>¿No encuentras algo en específico?</h3>
+                <p>Escríbenos por WhatsApp y te ayudamos.</p>
+                <a class="btn" [href]="store.hrefWhatsapp(msgBusco)" target="_blank" rel="noopener" (click)="elegirNumero($event, msgBusco)"><svg catIcono="wa"></svg>Hablar por WhatsApp</a>
+              </div>
+            }
+          </aside>
+          <div>
+            <div class="res-head">
+              <p id="rcount" aria-live="polite">{{ plural(store.resultados().length, 'producto') }}</p>
+              <button type="button" class="orden-btn" (click)="store.hoja.set({tipo: 'filtros'})">Orden: <b>{{ ordenActual() }}</b></button>
+              <div class="active-f">
+                @for (c of chips(); track c.k) {
+                  <button type="button" class="fchip" [attr.aria-label]="'Quitar el filtro ' + c.texto" (click)="quitar(c.k)">{{ c.texto }}<svg catIcono="x"></svg></button>
+                }
+              </div>
+            </div>
+            <div #grilla [class]="'grid' + (f.lista ? ' as-list' : '')">
+              @for (p of store.visibles(); track p.id) { <cat-tarjeta [p]="p" /> }
+              @if (store.resultados().length) {
+                @if (mostrarPasos()) {
+                  <aside class="how" [class.wide]="libres() > 1" [style.grid-column]="'span ' + (libres() || 1)" aria-label="Cómo pedir">
+                    <h3>Pide en tres pasos</h3>
+                    <ol>
+                      <li>Elige tus productos y cuántos quieres.</li>
+                      <li>Revisa la lista en «Mi pedido».</li>
+                      <li>Envíala por WhatsApp: {{ n.nombreCorto || n.nombre }} te confirma total y domicilio.</li>
+                    </ol>
+                    <button type="button" class="btn how-btn" (click)="store.hoja.set({tipo: 'pedido'})"><svg catIcono="cart"></svg>Ver mi pedido</button>
+                  </aside>
+                }
+              } @else {
+                <div class="no-hits">
+                  <b>{{ f.q ? 'No encontramos “' + f.q + '”' : 'Ningún producto con estos filtros' }}</b>
+                  <span>Prueba con otra palabra o quita filtros{{ store.hayWhatsapp() ? ', o pregúntanos por WhatsApp' : '' }}.</span>
+                  <button type="button" class="btn" (click)="limpiar()">Quitar filtros</button>
+                </div>
               }
-            } @else {
-              <div class="no-hits">
-                <b>{{ f.q ? 'No encontramos “' + f.q + '”' : 'Ningún producto con estos filtros' }}</b>
-                <span>Prueba con otra palabra o quita filtros{{ store.hayWhatsapp() ? ', o pregúntanos por WhatsApp' : '' }}.</span>
-                <button type="button" class="btn" (click)="limpiar()">Quitar filtros</button>
+            </div>
+            @if (store.visibles().length < store.resultados().length) {
+              <div class="tanda">
+                <p>Mostrando {{ store.visibles().length }} de {{ store.resultados().length }}</p>
+                <button type="button" class="btn tanda-btn" (click)="verMas()">Ver más productos</button>
               </div>
             }
           </div>
-          @if (store.visibles().length < store.resultados().length) {
-            <div class="tanda">
-              <p>Mostrando {{ store.visibles().length }} de {{ store.resultados().length }}</p>
-              <button type="button" class="btn tanda-btn" (click)="verMas()">Ver más productos</button>
-            </div>
-          }
         </div>
-      </div>
+      } @else {
+        <cat-vacio />
+      }
     </div>
   `
 })
@@ -210,10 +214,12 @@ export class CatalogoPageComponent {
 
   constructor() {
     const sub = this.route.queryParams.subscribe(q => {
-      this.store.filtros.set(leerFiltros(q));
-      // ?p=<id>: link de un producto compartido; abre su hoja si el producto está en el catálogo.
+      this.store.filtros.set(this.store.validos(leerFiltros(q)));
+      // ?p=<id>: link de un producto compartido; abre su hoja, o avisa si el negocio ya no lo muestra.
       const id = Number(q['p']);
-      if (id && this.store.porId().has(id) && this.store.hoja()?.tipo !== 'producto') this.store.hoja.set({tipo: 'producto', id});
+      if (!id || this.store.hoja()?.tipo === 'producto') return;
+      if (this.store.porId().has(id)) this.store.hoja.set({tipo: 'producto', id});
+      else this.store.avisar('Ese producto no está disponible por ahora');
     });
     inject(DestroyRef).onDestroy(() => sub.unsubscribe());
 

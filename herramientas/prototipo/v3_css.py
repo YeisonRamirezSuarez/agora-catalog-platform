@@ -2,6 +2,9 @@
 CAT_CSS = r'''/* ---------- Catálogo público ---------- */
 html:has(.top){scroll-padding-top:76px}
 html{touch-action:manipulation}
+/* Lo que escribe el negocio o el visitante (nombres, descripciones, links, la búsqueda): una palabra o un link larguísimo
+   se parte en vez de ensanchar la hoja o la tarjeta («anywhere» también achica el ancho mínimo de las grillas). */
+.hero,.pc-body,.sheet,.plan-txt,.band-in,.v-in,.no-hits,.how,.na-box,.foot,#toast{overflow-wrap:anywhere}
 /* !important a propósito: una sola regla cubre los 42 campos del catálogo y del panel, cada uno con su propio tamaño */
 @media (pointer:coarse){input:not([type=checkbox],[type=radio],[type=range]),select,textarea{font-size:16px!important}}
 /* Con el dedo, zona táctil de unos 44 px sin cambiar cómo se ven: un ::after invisible más grande que el botón. */
@@ -14,6 +17,9 @@ html{touch-action:manipulation}
 .crumbs a::after,.see-all::after,.foot-legal button::after{inset:-13px -6px}
 }
 .store{overflow-x:clip;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");min-height:100vh;background:var(--cream);color:var(--c-ink);caret-color:var(--brand)}
+/* Con poco contenido (negocio sin productos) el pie queda abajo y no flotando a media pantalla. */
+.store{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.store>main{flex:1 0 auto}
 .store ::selection,.cat-sheet ::selection{background:color-mix(in srgb,var(--accent) 45%,transparent)}
 .store :focus-visible,.cat-sheet :focus-visible{outline-color:var(--brand)}
 .top :focus-visible,.hero :focus-visible,.sellos :focus-visible,.band :focus-visible,.cat-hero :focus-visible,.foot :focus-visible,.help-card :focus-visible{outline-color:var(--accent)}
@@ -60,6 +66,8 @@ html{touch-action:manipulation}
 .hero > img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:16% 45%;animation:settle .65s var(--ease) both}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(21,18,13,.8) 0%,rgba(21,18,13,.62) 24%,rgba(21,18,13,.88) 50%,var(--night) 92%)}
 .hero h1{font:600 clamp(40px,11.4vw,50px)/1.04 var(--serif);letter-spacing:-.015em;animation:lift .5s var(--ease) both}
+/* Sin titular propio va el nombre del negocio, que puede tener 120 letras: más chico para que no ocupe toda la portada. */
+.hero h1.largo{font-size:clamp(26px,7.4vw,32px);line-height:1.1}
 .hero h1 em{display:block;color:var(--accent);font-style:italic;animation:lift .5s .1s var(--ease) both}
 .hero-sub{max-width:34ch;margin-top:14px;color:#ECE4D6;font-size:16px;line-height:1.5}
 .hero-find{display:flex;align-items:center;height:50px;margin-top:22px;overflow:hidden;border-radius:10px;background:var(--paper);color:var(--c-ink)}
@@ -177,10 +185,12 @@ html{touch-action:manipulation}
 .v-shop{width:230px;height:auto;color:color-mix(in srgb,var(--accent) 52%,#3A2706)}
 .visit-note{margin-top:14px;color:color-mix(in srgb,var(--accent) 58%,#3A2706);font:400 30px/1.05 var(--script);transform:rotate(-4deg)}
 .v-in h2{margin-top:6px;font:600 40px/1.04 var(--serif);letter-spacing:-.015em}
+.v-in h2.largo{font-size:clamp(28px,8vw,34px);line-height:1.1}
 .v-in h2 em{color:color-mix(in srgb,var(--accent) 58%,#3A2706);font-style:italic}
 .v-sub{max-width:40ch;margin-top:12px;text-wrap:balance;color:var(--c-ink-2);font-size:16px;line-height:1.5}
-/* Los números de WhatsApp van siempre lado a lado (dos en un celular de 360 px); se achican con la pantalla. */
-.v-was{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;width:100%;max-width:640px;margin-top:24px}
+/* 170 px: cada tarjeta deja lugar al número completo («+57 316 321 8276»); si no caben dos, van una debajo de otra.
+   min-width:0: sin él la grilla pedía el ancho de dos columnas y en 360 px se salía de la pantalla. */
+.v-was{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;width:100%;min-width:0;max-width:640px;margin-top:24px}
 .v-wa{display:flex;align-items:center;gap:clamp(7px,2vw,14px);min-width:0;min-height:58px;padding:8px clamp(8px,2.4vw,20px) 8px 8px;border-radius:14px;background:var(--brand);color:#fff;text-align:left;text-decoration:none;box-shadow:0 16px 26px -20px rgba(20,30,15,.9);transition:transform .2s var(--ease),filter .15s}
 .v-wa:hover{filter:brightness(1.15);transform:translateY(-2px)}
 .v-wa-ic{display:grid;place-items:center;flex:none;width:clamp(26px,7vw,44px);height:clamp(26px,7vw,44px);border-radius:50%;background:rgba(255,255,255,.14)}
@@ -364,6 +374,8 @@ html:has(.cat-tools){scroll-padding-top:140px}
 .o-form{display:grid;gap:12px;margin-top:18px}
 .o-fields{display:grid;gap:8px}
 .o-fields label{display:grid;gap:4px;color:var(--c-ink-2);font-size:13px;font-weight:600}
+.o-fields [aria-invalid=true]{border-color:var(--danger)}
+.o-err{margin:-4px 0 0;color:var(--danger);font-size:13px;font-weight:600}
 .o-aviso{margin:0;padding:9px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn-ink);font-size:13px;line-height:1.4}
 .o-modo{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--sand)}
 .o-modo label{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 8px;border-radius:9px;color:var(--c-ink-2);font-size:14px;font-weight:700;text-align:center;cursor:pointer}
@@ -388,6 +400,8 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
 .na-icon svg{width:30px;height:30px}
 .na-box h1{color:var(--ink);font-size:24px;font-weight:800}
 .na-box .ec{margin-top:24px}
+/* Con datos lentos el catálogo tarda: se dice qué pasa, después de un momento (si carga rápido no parpadea). */
+.na-carga{color:var(--c-muted);font-size:15px;animation:fade .3s ease-out .6s both}
 .how{display:grid;align-content:center;gap:16px;padding:22px 20px;border-radius:14px;background:var(--night) var(--grain);color:#ECE4D6}
 .how h3{color:#fff;font:600 24px/1.1 var(--serif);letter-spacing:-.01em}
 .how ol{display:grid;gap:12px;margin:0;padding:0;list-style:none;counter-reset:paso}
@@ -430,7 +444,8 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   html:has(.top){scroll-padding-top:84px}
   .top-in{gap:18px;max-width:1304px;height:84px;padding:0 32px}
   .menu-btn{display:none}
-  .brandlink{flex:none;justify-content:flex-start;gap:12px}
+  /* flex-shrink: un nombre muy largo se corta con «…» en vez de empujar el menú fuera de la pantalla. */
+  .brandlink{flex:0 1 auto;justify-content:flex-start;gap:12px}
   .brandlink .logo{width:58px;height:58px}
   .brandlink .logo.has-img{padding:4px}
   .bn small{font-size:15px}
@@ -446,6 +461,7 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   .hero > img{object-position:72% 50%}
   .hero::before{background:linear-gradient(90deg,var(--night) 0%,rgba(21,18,13,.92) 30%,rgba(21,18,13,.55) 56%,rgba(21,18,13,.22) 82%),linear-gradient(0deg,var(--night) 0%,rgba(21,18,13,0) 26%),linear-gradient(180deg,rgba(21,18,13,.8) 0%,rgba(21,18,13,0) 24%)}
   .hero h1{max-width:7.4em;font-size:clamp(56px,4.6vw,72px);line-height:1}
+  .hero h1.largo{max-width:15em;font-size:clamp(36px,2.9vw,44px);line-height:1.08}
   .hero-sub{font-size:18px}
   .hero-find{display:none}
   .hero .hero-cta{display:inline-flex;align-self:flex-start;margin-top:32px}
@@ -504,6 +520,7 @@ body:has(.sheet-bg) #toast{bottom:calc(var(--pie,0px) + 12px)}
   .v-shop{width:300px}
   .visit-note{font-size:38px}
   .v-in h2{font-size:clamp(52px,4.4vw,64px)}
+  .v-in h2.largo{font-size:clamp(36px,2.9vw,44px)}
   .v-sub{font-size:18px}
   .v-was{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:30px}
   .v-wa{min-width:280px}

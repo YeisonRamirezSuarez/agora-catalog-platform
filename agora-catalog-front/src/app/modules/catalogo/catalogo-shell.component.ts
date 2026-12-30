@@ -28,6 +28,7 @@ const NOCHE = '#15120D';
     '[style.--brand]': 'colores()?.brand',
     '[style.--accent]': 'colores()?.accent',
     '(window:scroll)': 'alDesplazar()',
+    '(window:online)': 'alVolverLaConexion()',
     '(document:click)': 'clicWhatsapp($event)'
   },
   template: `
@@ -61,12 +62,12 @@ const NOCHE = '#15120D';
         <main class="na"><div class="na-box">
           <span class="na-icon"><svg catIcono="store"></svg></span>
           <h1>No pudimos cargar el catálogo</h1>
-          <p>Revisa tu conexión e intenta de nuevo.</p>
+          <p>{{ store.sinConexion() ? 'Revisa tu conexión a internet. Cuando vuelva, el catálogo carga solo.' : 'El catálogo no respondió. Intenta de nuevo en unos minutos.' }}</p>
           <button type="button" class="btn" (click)="cargar()">Intentar de nuevo</button>
         </div></main>
       }
       @default {
-        <main class="na" aria-busy="true"><p class="sr">Cargando el catálogo…</p></main>
+        <main class="na" aria-busy="true"><p class="na-carga">Cargando el catálogo…</p></main>
       }
     }
   `
@@ -152,6 +153,11 @@ export class CatalogoShellComponent {
 
   cargar(): void {
     this.store.cargar(this.publicId());
+  }
+
+  /** Con datos móviles la señal va y viene: si el catálogo no cargó por falta de conexión, carga solo al volver. */
+  alVolverLaConexion(): void {
+    if (this.store.estado() === 'error' && this.store.sinConexion()) this.cargar();
   }
 
   /** La lupa del encabezado: lleva a la página de catálogo con el buscador listo. */

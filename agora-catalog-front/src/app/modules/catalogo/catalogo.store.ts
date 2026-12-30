@@ -27,6 +27,8 @@ export class CatalogoStore {
   private readonly router = inject(Router);
 
   readonly estado = signal<Estado>('cargando');
+  /** El error fue de la red (sin conexión), no del servidor: cambia lo que se le pide al visitante. */
+  readonly sinConexion = signal(false);
   readonly data = signal<CatalogoPublico | null>(null);
   readonly pedido = signal<Record<string, number>>({});
   readonly favoritos = signal<ReadonlySet<number>>(new Set());
@@ -98,7 +100,11 @@ export class CatalogoStore {
           void this.router.navigateByUrl(url, {replaceUrl: true});
         }
       },
-      error: (e: unknown) => this.estado.set(e instanceof HttpErrorResponse && e.status === 404 ? 'no-disponible' : 'error')
+      error: (e: unknown) => {
+        const status = e instanceof HttpErrorResponse ? e.status : -1;
+        this.sinConexion.set(status === 0);
+        this.estado.set(status === 404 ? 'no-disponible' : 'error');
+      }
     });
   }
 
@@ -120,7 +126,9 @@ export class CatalogoStore {
     const clave = claveDe(p);
     this.setCantidad(clave, this.cantidad(clave) + n);
     this.animarCarrito.update(v => v + 1);
-    this.avisar(`Agregaste ${n} × ${p.nombre}${p.variante ? ` (${p.variante})` : ''}`,
+    // Un nombre de 120 letras no puede llenar media pantalla durante el aviso.
+    const nombre = p.nombre.length > 48 ? `${p.nombre.slice(0, 46).trimEnd()}…` : p.nombre;
+    this.avisar(`Agregaste ${n} × ${nombre}${p.variante ? ` (${p.variante})` : ''}`,
       () => this.setCantidad(clave, this.cantidad(clave) - n));
   }
 
@@ -195,6 +203,15 @@ export class CatalogoStore {
     return porRelevancia(L);
   });
 
+  /**
+   * Lo que llega en un link viejo o copiado de otro celular: sin categorías ni colecciones que ya no están ni
+   * «Mis favoritos» sin favoritos en este navegador; si no, el visitante vería «Ningún producto» sin saber por qué.
+   */
+  validos(f: Filtros): Filtros {
+    const cats = new Set(this.categorias().map(c => c.id)), cols = new Set(this.data()?.colecciones.map(c => c.id));
+    return {...f, cats: f.cats.filter(id => cats.has(id)), col: cols.has(f.col) ? f.col : 0, favs: f.favs && this.favoritos().size > 0};
+  }
+
   /** Cambia filtros y los deja en la URL (replaceUrl: escribir en el buscador no llena el historial). */
   filtrar(cambio: Partial<Filtros>): void {
     this.filtros.update(f => ({...f, ...cambio}));
@@ -243,7 +260,8 @@ export class CatalogoStore {
     revertir?.();
   }
 
-  private callar(): void {
+  /** Quita el aviso (y su «Deshacer») antes de tiempo. */
+  callar(): void {
     clearTimeout(this.avisoTimer);
     this.aviso.set('');
     this.revertir.set(null);
@@ -253,15 +271,20 @@ export class CatalogoStore {
   async compartir(p?: Producto): Promise<void> {
     const url = location.origin + this.base() + (p ? `/catalogo?p=${p.id}` : '');
     const title = p ? `${p.nombre} · ${this.negocio().nombre}` : this.negocio().nombre;
-    try {
-      if (navigator.share) {
+    if (navigator.share) {
+      try {
         await navigator.share({title, url});
-      } else {
-        await navigator.clipboard.writeText(url);
-        this.avisar('Link copiado');
+        return;
+      } catch (e) {
+        if ((e as DOMException | null)?.name === 'AbortError') return; // El visitante cerró el diálogo de compartir.
       }
+    }
+    // Sin compartir del sistema, o si falló: se copia. En el navegador de WhatsApp a veces tampoco se puede.
+    try {
+      await navigator.clipboard.writeText(url);
+      this.avisar('Link copiado');
     } catch {
-      // El visitante cerró el diálogo de compartir.
+      this.avisar('No pudimos copiar el link. Cópialo desde el menú del navegador.');
     }
   }
 
@@ -320,6 +343,8 @@ export class CatalogoStore {
       if (deClave(clave, this.porId())?.disponible && n > 0) pedido[clave] = Math.min(n, 99);
     }
     this.pedido.set(pedido);
-    this.favoritos.set(new Set(leer<number[]>('favoritos', []).filter(id => this.porId().has(id))));
+    // Un valor dañado en el navegador no puede dejar el catálogo sin abrir (antes rompía la carga para siempre).
+    const favoritos = leer<unknown>('favoritos', []);
+    this.favoritos.set(new Set((Array.isArray(favoritos) ? favoritos : []).filter(id => this.porId().has(id))));
   }
 }

@@ -131,7 +131,7 @@ export class CabeceraComponent {
   template: `
     <footer class="foot">
       <div class="foot-legal">
-        <span>© {{ anio }} {{ n().nombre }} · @if (!store.precios()) {Pregunta precios y disponibilidad por WhatsApp · }<button type="button" (click)="store.compartir()">Compartir catálogo</button></span>
+        <span>© {{ anio }} {{ n().nombre }} · @if (!store.precios() && store.hayWhatsapp()) {Pregunta precios y disponibilidad por WhatsApp · }<button type="button" (click)="store.compartir()">Compartir catálogo</button></span>
         <span class="foot-made">Catálogo hecho con <img class="ec" src="assets/images/brand/logo-dark.svg" alt="Agorá Catalog" width="132" height="28"></span>
       </div>
     </footer>

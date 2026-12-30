@@ -45,9 +45,11 @@ export function fachadaSvg(tipo: Fachada, nombre: string): string {
 export function selloSvg(texto: string, letra: string): string {
   const t = texto.toUpperCase();
   const anillo = t.length > 20 ? `${t} · ` : `${t} · ${t} · `;
+  // Unas 48 letras caben en el anillo a 11 px; un nombre más largo achica la letra en vez de encimarla.
+  const tam = Math.min(11, Math.floor(528 / anillo.length * 10) / 10);
   return `<svg class="stamp" viewBox="0 0 140 140" aria-hidden="true"><defs><path id="stamp-ring" d="M70 70m-52 0a52 52 0 1 1 104 0a52 52 0 1 1-104 0"/></defs>
     <circle cx="70" cy="70" r="67" fill="rgba(21,18,13,.35)" stroke="#F1E9DC" stroke-width="1.6"/>
-    <text fill="#F1E9DC" font-family="Onest,sans-serif" font-size="11" font-weight="600"><textPath href="#stamp-ring" textLength="322" lengthAdjust="spacing">${esc(anillo)}</textPath></text>
+    <text fill="#F1E9DC" font-family="Onest,sans-serif" font-size="${tam}" font-weight="600"><textPath href="#stamp-ring" textLength="322" lengthAdjust="spacing">${esc(anillo)}</textPath></text>
     <text x="70" y="86" text-anchor="middle" fill="#fff" font-family="'Playfair Display',Georgia,serif" font-size="46" font-weight="700">${esc(letra)}</text></svg>`;
 }
 

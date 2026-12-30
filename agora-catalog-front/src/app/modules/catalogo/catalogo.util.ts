@@ -181,10 +181,15 @@ export const FILTROS_VACIOS: Filtros = {
 /** ?cat=1,3&promo=1&q=queso&orden=menor -> Filtros */
 export function leerFiltros(q: Record<string, string | undefined>): Filtros {
   const orden = q['orden'];
+  // Un link editado a mano no deja precios negativos, con decimales ni infinitos.
+  const precio = (v?: string) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
   return {
     cats: (q['cat'] ?? '').split(',').filter(Boolean).map(Number).filter(n => n > 0),
     promo: q['promo'] === '1', mas: q['mas'] === '1', disp: q['disp'] === '1', favs: q['fav'] === '1',
-    col: Number(q['col']) || 0, q: q['q'] ?? '', min: Number(q['min']) || 0, max: Number(q['max']) || 0,
+    col: Number(q['col']) || 0, q: q['q'] ?? '', min: precio(q['min']), max: precio(q['max']),
     orden: orden === 'menor' || orden === 'mayor' || orden === 'az' ? orden : 'rel',
     lista: q['vista'] === 'lista'
   };
